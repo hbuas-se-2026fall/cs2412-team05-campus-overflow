@@ -1,17 +1,19 @@
 # Scrum Master 过程核对记录 · 2026-12-03
 
+
 > 整理人：彭耀阳（`pengyaoyang111` / SM），由 AI 助手协助核对。时间均为北京时间（UTC+8）。
-> 数据来源：GitHub REST API（`develop` 分支的 commits / pulls / reviews / comments 与仓库文件），采集时间 2026-12-03 10:00–10:24。
+> 数据来源：GitHub REST API（`develop` 分支的 commits / pulls / reviews / comments 与仓库文件）。
+> **时点快照声明：本文数据采集于 2026-12-03 10:00–10:24，基线为 `develop@c40ab17`。此后（11:28 / 11:37）#96、#98、#68 相继合并，develop HEAD 推进至 `d94b4e2`、main HEAD 推进至 `3d5faed`（v1.0.1）；这些后续变更不在本文统计范围内，故下表保留采集时点的值，而非当前值。**
 > 本记录用于核对验收清单 §7 的 T2（全员贡献材料）与 T3（会议纪要归档），**不替代真实会议纪要，不代任何人确认参会人或补签声明，也不改变验收清单的勾选状态**。
 
 ## 0. 核对基线
 
-| 项目 | 本次核对结果 |
+| 项目 | 本次核对结果（采集时点 2026-12-03 10:00–10:24） |
 | --- | --- |
 | 仓库 | `hbuas-se-2026fall/cs2412-team05-campus-overflow` |
-| develop HEAD | `c40ab17ae15c4f2d054a8074a788e545038109e3`（截至采集时的 PR #95 合并后） |
-| main HEAD | `1c699a2f0bab32c8d1f2a8109bd89157f814a8b4` |
-| 未合并 PR | #96 / #98（develop）、#68（develop → main） |
+| develop HEAD（采集时点） | `c40ab17ae15c4f2d054a8074a788e545038109e3`（PR #95 合并后）；当前已推进至 `d94b4e23b495e0907536181b3bd6e61c8b74592e` |
+| main HEAD（采集时点） | `1c699a2f0bab32c8d1f2a8109bd89157f814a8b4`；当前已推进至 `3d5faed0964d8bd77666329929d652fb1353d4d9`（#68 合并，v1.0.1） |
+| PR 状态（采集时点） | 采集时 #96 / #98（develop）、#68（develop → main）未合并；三者均已于 2026-12-03 11:28–11:37 合并 |
 | 贡献统计口径 | 贡献图按 develop 分支、**排除 merge commit**、按 commit author 归属；本文 commit 数用同一口径，可用 `git log --author=<账号> --no-merges origin/develop` 复核 |
 
 ## 1. T2 · 逐人贡献核对（develop 提交 + 评审留痕）
@@ -68,7 +70,7 @@
 | `2026-10-28-sprint-4-planning.md` | Sprint 4 计划会 | 待本人确认 |
 | `meeting-minutes-template.md` | 纪要模板（非纪要） | — |
 
-来源：#93（Sprint 3 回顾会，林恺洋）、#95（Sprint 1/4 计划会与 Sprint 3 评审会，朱淦）两个已合并 PR。**4 份纪要已归档，目录为空的说法已不成立。**&#8203;
+来源：#93（Sprint 3 回顾会，林恺洋）、#95（Sprint 1/4 计划会与 Sprint 3 评审会，朱淦）两个已合并 PR。**4 份纪要已归档，目录为空的说法已不成立。**
 
 ### 2.2 但 T3 仍未闭环
 
@@ -109,3 +111,8 @@ gh api repos/hbuas-se-2026fall/cs2412-team05-campus-overflow/pulls/96/reviews \
 
 # 会议纪要目录
 git ls-tree -r --name-only origin/develop docs/meetings/
+```
+
+---
+
+*本记录由 SM 整理，随新增证据更新。所有「已完成」结论均附可复核的提交号或 PR 号；所有需要本人确认的事项均保持「待确认」，不代签。*
