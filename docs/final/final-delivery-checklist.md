@@ -5,6 +5,8 @@
 > 维护人：林恺洋（PO / 仓库管理员）
 > 说明：本清单依据《CampusOverflow 实验指导书 V3》评分构成（Sprint 评审 40% + 最终答辩 25% + 工程质量 20% + 过程协作 15%）与最终交付物维度整理，状态与证据以本仓库 develop 分支（`a0fe901`）为准。正式提交前请对照指导书原文复核条款编号。
 
+> 2026-11-26 状态更新：访谈 **4 份含受访者原话／回复**的记录已入库（A-01、C-01、U-01、T-01，外部 2 份 + 组内 2 份，见 #90/#97；L-01 因缺受访者原话暂不计入完整访谈数，事实更正见 #99），**任课教师／助教视角仍缺**（T-01 为学院辅导员，属学生工作视角）。T3 的 4 份纪要已归档（#93/#95），**参会人逐人确认仍待补**；标签链按 `git for-each-ref` 实测订正（#91/#94）；覆盖率门禁口径决策见 ADR-011（#92）。D3/T1 部署与 #47 Grafana 仍缺真实服务器（secrets/variables 均为 0）；T5 接口级越权响应码证据仍缺 Docker 实测环境。
+>
 > 2026-11-02 过程项更新：下表中的成员材料、评审、看板与会议状态按 develop `c4647f2` 及 GitHub 正式评审重新核对，详见 [SM 过程状态](../team/sm-process-status-2026-11-02.md)；其他项目仍保留原交付快照，不能当作本日重新验证的结果。
 
 ---
@@ -24,7 +26,7 @@
 | D9 | Issue / 看板 / Milestone | 需求建模（PBI/Issue）、看板、Sprint 工件 | `docs/backlog/product-backlog-v1.md`、GitHub Issues #1–#32、看板 | 工件已建立；真实看板流转待核实 |
 | D10 | 分支策略 | develop 默认分支、GitHub Flow、main 受保护 | 仓库 Settings（默认分支 develop、分支保护）、`docs/团队章程v1.0.md` 第 4 节 | 完成 |
 | D11 | CI/CD 状态 | 流水线全绿（backend/frontend/images/deploy） | GitHub Actions 页、`.github/workflows/ci.yml` | 部分（backend/frontend/images 已配置；deploy 待服务器验证） |
-| D12 | Scrum 工件 | 章程、Backlog、Story Map、Gherkin 验收、会议纪要、ADR、DDD 文档、运维手册 | `docs/`（详见 2.2 节） | 部分（真实会议纪要尚待确认归档） |
+| D12 | Scrum 工件 | 章程、Backlog、Story Map、Gherkin 验收、会议纪要、ADR、DDD 文档、运维手册 | `docs/`（详见 2.2 节） | 部分（4 份会议纪要已归档（#93/#95），参会人逐人确认待补） |
 
 ## 2. 文档工件清单（`docs/` 目录）
 
@@ -44,6 +46,7 @@
 | 架构 | `docs/notes/architecture.md`、`docs/adr/README.md` + ADR-001~010 | 完成 |
 | DDD | `docs/ddd/context-map.md`、`ubiquitous-language.md`、`domain-model.md`、`README.md` | 完成 |
 | 需求 | `docs/backlog/product-backlog-v1.md`、`docs/story-map/`、`docs/requirements/gherkin/us-*.feature`（8 个场景文件） | 完成 |
+| 访谈 | `docs/requirements/interviews/`：A-01（外部同学）、C-01 / U-01（组内前端，开发兼用户）、T-01（学院辅导员，学生工作视角）共 4 份含受访者原话或回复；L-01 缺受访者原话，标注为待核实、不计入 | 完成（≥3 份门槛已满足）；**任课教师／助教视角仍缺** |
 | 工程/过程 | `docs/团队章程v1.0.md`、`docs/team/ci-baseline-note.md`、`coverage-baseline.md`、`review-checklist.md`、`role-commitment-*.md`、`skill-matrix-*.md`、`sm-process-status-2026-10-27.md` | 完成 |
 | 接口 | `http/auth.http`（冒烟脚本）、`docs/postman/`（Postman Collection） | 完成 |
 | 运维 | `docs/ops/运维手册.md`（v1.0，覆盖部署/配置/监控/告警/故障/演示清单） | 完成 |
@@ -68,8 +71,8 @@
 
 | 项目 | 要求 | 现状 | 状态 |
 |---|---|---|---|
-| Sprint 评审 | 每 Sprint 末 PO 主导演示可运行增量 | 历次评审记录（会议纪要） | 部分（纪要建议补入 `docs/meetings/`） |
-| 每日站会 / 周会 | SM 主持，同步进度 | SM 状态审计不能代替真实会议；`docs/meetings/` 尚无纪要 | 待确认归档 |
+| Sprint 评审 | 每 Sprint 末 PO 主导演示可运行增量 | `docs/meetings/` 已归档 Sprint 3 评审会与回顾会纪要（#93/#95） | 部分（纪要已归档；参会人逐人确认待补，见 §7 T3） |
+| 每日站会 / 周会 | SM 主持，同步进度 | `docs/meetings/` 已归档 Sprint 1 / Sprint 4 计划会纪要（#95）；SM 状态审计不能代替真实会议 | 部分（计划会有纪要；逐次站会仍无记录） |
 | PR 审查 | ≥1 非作者 approve；作者不得自审 | CODEOWNERS `* @pengyaoyang111 @Lin-Kaiyang2412`；#2/#3/#4/#49/#51 已有补评，见 [SM 证据表](../team/sm-process-status-2026-11-02.md) | 已补留痕；历史先审后合仍不据此成立 |
 | 看板流转 | PBI → Sprint Backlog → 进行中 → Done | `docs/scrum/projects-board.png` 为初始截图（Todo 25 / In Progress 0 / Done 0） | 待核实真实流转 |
 | 学术诚信 | 未改测试断言、未绕过 PR 保护、无强推 | 见第 6 节自查 | 完成（自查） |
@@ -90,7 +93,11 @@
 - [x] **1. 未修改任何已有测试的断言** —— 已核对（2026-11-19）。复核命令：`git log -p --diff-filter=M -- '**/*Test.java'` + 对每条被删行做 `git log -S` 追溯。结论：**存在 4 处断言行改写，无一处放宽或删除**——见下方「第 1 条核对记录」。既有测试均未被 `@Disabled`。
 - [ ] **2. 未使用强推（force push）改写已推送历史** —— 未见记录。`main` / `develop` 自开启分支保护后不可强推，仓库历史未见被改写迹象（提交仍可按时间追溯）。无法穷尽证明，故记为「未见」而非「已验证」。
 - [ ] **3. 未使用 Admin 权限绕过 PR 保护直接合入 main** —— 不成立，须如实披露。`main` 历史中存在 `a4d2ec0`「test: attempt direct push to protected main」（2026-10-27 12:52），其后由 `8ad10fe` 撤销。这是一次直推 protected main 的越权测试，内容为空变更、当日回滚，但仍属于绕过保护。
-- [ ] **4. AI 助手参与的改动已在 PR 中声明，且成员能解释每一行** —— 部分达成。已补齐：#76 / #77 / #80 / #82 / #83 / #84 / #85 / #86 的 PR 描述均新增「AI 使用说明」小节（声明范围、生产代码改动情况、覆盖率数据来源、可解释性承诺）。仍缺：#67 / #69 / #72 / #74 / #78（作者均为 Lin-Kaiyang2412，需本人补声明并确认可解释每一行；#71 已关闭且判断有误，不再计入）。此项**在四人全部补完前不勾选**。
+- [ ] **4. AI 助手参与的改动已在 PR 中声明，且成员能解释每一行** —— 部分达成。**2026-12-03 全量核对**（逐个读取 51 个已合并 PR 的正文，检索「AI 使用说明」小节）：
+  - **43 个已有声明**。`Lin-Kaiyang2412` 名下 24 个（含 2026-12-03 补录的 `#100`）、`zgabcd1` 名下 8 个（`#55 #60 #70 #79 #90 #91 #94 #95`，2026-12-03 补录）均已全部补齐；后者补录内容按 PR 实际改动区分：`#79` 如实声明改了两处生产代码（`User.java` 邮箱正则拆分、`RedisQuestionListCache` 的 `60L`），其余 7 个为 `docs/` 零代码改动。
+  - **仍缺 8 个**，作者均为其他成员，只能本人补：彭耀阳 `#54 #61 #66 #81 #99`（5 个）、彭咸哲 `#53 #65`（2 个）、帅博文 `#56`（1 个）。
+  - 「成员能解释每一行」属于本人承诺，不能代填，故**仍不勾选**；缺口已由 16 个降到 8 个。
+  - 核对方法：GitHub API 遍历 `state=closed` 全部 PR，取 `merged_at` 非空的 51 个，逐个检索正文关键词，无需人工抽查。上一版「仍缺 #67 / #69 / #72 / #74 / #78」是旧批次快照，这 5 个早已补录。
 - [x] **5. 演示数据与真实数据隔离；演示账号仅用于本地测试** —— 成立，有遗留风险。演示数据由 `demo` profile 控制，生产使用 `prod`；演示账号（教师 T2001 / 学生 2023001）仅存在于演示数据脚本。风险：`docker-compose.yml` 的 `SPRING_PROFILES_ACTIVE` 默认值含 `demo`（见 §7 K2），生产部署须显式覆盖。
 
 **第 1 条核对记录**（可复现，命令附后）：
@@ -131,7 +138,7 @@ git log -p --all --diff-filter=M -- '**/*Test.java' | grep '^-.*assert'
 |---|---|---|---|
 | T1 | 测试服务器部署验证 | `deploy` job 需要仓库 secrets（`DEPLOY_HOST`/`DEPLOY_USER`/`DEPLOY_SSH_KEY`）与变量 `DEPLOY_ENABLED=true`、`DEPLOY_PATH` | 答辩前完成一次真实部署并截图冒烟结果 |
 | T2 | 全员贡献材料补齐 | `role-commitment` / `skill-matrix` / `hello` 三类各 **5 份**已全在库（2026-11-19 核对）；但「本人在自己账号下提交过」这一层的证据强弱不一 | 逐人核对本人提交与评审证据：打开 `git log --author=<本人 GitHub 账号>` 与 PR 列表，确认每人至少有 1 次本人提交 + 1 次对他人 PR 的评审。组长代录的 hello 文件不能当作本人提交证据 |
-| T3 | 会议纪要归档 | `docs/meetings/` 为空 | 补录历次站会/评审纪要 |
+| T3 | 会议纪要归档 | 4 份已归档（#93/#95，2026-11-26）：Sprint 1 计划会、Sprint 3 评审会、Sprint 3 回顾会、Sprint 4 计划会，均整理自 `docs/scrum/` 过程记录并保留参会人待确认标注 | 补参会人逐人确认记录（方式+日期）后将标注转为已确认 |
 | T4 | `CO_FIELD_KEY` 默认值整改 | compose 内硬编码默认值可被解密 | 生产使用 `deploy/.env` 覆盖（运维手册 4.2） |
 | T5 | 悬赏/越权边界验收 | 规则层已有证据（`qa-t5-bounty-authz-2026-11-05.md` §1；#86 又补了到期不可结算、重复关闭被拒等 11 条）；**接口级越权仍无响应码证据**（本机无 Docker） | 由有 Docker 环境的成员起栈后补「三角色 × 5 边界接口」响应码表格，再关 Issue #11。答辩前若仍无环境，按「代码核对 + 领域层单测，未做接口级实测」表述 |
 
