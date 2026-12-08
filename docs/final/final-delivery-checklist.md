@@ -19,7 +19,7 @@
 | D2 | 可运行软件 | 容器镜像构建与推送（GHCR） | `.github/workflows/ci.yml` `images` job | 完成（配置） |
 | D3 | 可运行软件 | 自动部署到测试服务器 | `.github/workflows/ci.yml` `deploy` job + `deployment-runbook.md` | 待验证（需配置 secrets 并置 `DEPLOY_ENABLED=true`） |
 | D4 | 可运行软件 | 演示数据与演示脚本 | `docs/final/demo-script.md`；后端 `demo` profile | 完成 |
-| D5 | 代码提交历史 | Sprint 版本标签链 v0.1.0 → v1.0.0 | `git tag`（v0.1.0/v0.2.0/v0.3.0/v0.9.0/v1.0.0） | 完成 |
+| D5 | 代码提交历史 | Sprint 版本标签链 v0.1.0 → v1.0.1 | `git tag`（v0.1.0/v0.2.0/v0.3.0/v0.9.0/v1.0.0/v1.0.1）；v1.0.1 @ `3d5faed`（main 发布基线，2026-12-03） | 完成 |
 | D6 | 代码提交历史 | 完整 git 历史、规范提交信息 | `git log origin/develop` | 完成 |
 | D7 | 贡献者维度 | 全员按角色提交、贡献记录 | `docs/team/role-commitment-*.md`、`skill-matrix-*.md`、`hello-*.md` | 文件齐全（**5 人**，每类 5 份：`Borair`、`Lin-Kaiyang2412`、`lemonripe`、`pengyaoyang`、`zhugan`）；证据强度仍需逐人核对，见 §7 T2 |
 | D8 | PR 与 Code Review | PR 全流程、≥1 非作者 approve、CODEOWNERS 强制评审 | GitHub PR 列表、`.github/CODEOWNERS`、`docs/team/review-checklist.md` | 完成（机制就绪） |
@@ -83,7 +83,7 @@
 |---|---|---|---|
 | 演示 | `docs/final/demo-script.md` 主流程（注册登录→提问→回答→采纳→声誉）+ 可选（搜索/悬赏/通知/监控） | `docs/final/demo-script.md` | 完成 |
 | 答辩陈述 | 架构决策（ADR 001–010）、DDD 上下文地图、质量与门禁演进 | `docs/adr/`、`docs/ddd/`、`docs/team/` | 完成 |
-| 发布说明 | v1.0.0 Release Notes | `docs/final/release-notes.md` | 完成 |
+| 发布说明 | v1.0.1 Release Notes（含 v1.0.0 首发说明） | `docs/final/release-notes.md` | 完成 |
 | 部署现场 | 服务器部署 + 冒烟通过 | 依赖 `DEPLOY_ENABLED=true` 与 secrets | 待验证 |
 
 ## 6. 学术红线自查（V3 指导书）
