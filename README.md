@@ -1,9 +1,32 @@
 # CampusOverflow · 学生初始框架（Java / Spring Boot 3）
 
+> ## 项目当前状态（团队交付快照 · 2026-12-08）
+>
+> 本仓库已由起始框架演进为可交付系统，最新发布 **`v1.0.1`（2026-12-03）**。
+>
+> | 维度 | 起始基线（2026-09 框架） | 当前实际（develop `d94b4e2`） |
+> | --- | --- | --- |
+> | 待实现 `TODO` 方法 | 107 个 | **0 个** |
+> | 单元 / 集成测试 | 38 个失败 | **295 个 `@Test` 全绿**（53 个测试类 + 1 个 `*IT`，CI `backend` 常绿） |
+> | 架构决策记录 | 8 条 | **11 条**（`docs/adr/001`~`011`） |
+> | 限界上下文 | 仅 Identity 完整 | Identity / Q&A / Reputation / Discovery **全部实现** |
+> | 版本标签 | 无 | `v0.1.0` `v0.2.0` `v0.3.0` `v0.9.0` `v1.0.0` `v1.0.1` |
+> | 已合并 PR | 0 | **54**（累计 61 个 PR） |
+>
+> **交付导航（验收与答辩从这里进）：**
+>
+> - 验收清单：[`docs/final/final-delivery-checklist.md`](docs/final/final-delivery-checklist.md)
+> - 发布说明：[`docs/final/release-notes.md`](docs/final/release-notes.md)
+> - 演示脚本 / 答辩材料：[`docs/final/demo-script.md`](docs/final/demo-script.md)、[`docs/final/演示文稿.md`](docs/final/演示文稿.md)
+> - 部署与运维：[`docs/final/deployment-runbook.md`](docs/final/deployment-runbook.md)、[`docs/ops/运维手册.md`](docs/ops/运维手册.md)
+> - 架构决策：[`docs/adr/README.md`](docs/adr/README.md)；过程记录：[`docs/scrum/`](docs/scrum/)、[`docs/meetings/`](docs/meetings/)、[`docs/team/`](docs/team/)
+>
+> 下文第 1–8 节是**课程起始框架的原始说明**，作为开发与自检指南保留；其中"大量失败的测试""107 个 `TODO`""8 条架构决策记录"均为 2026-09 的起始基线，**不代表当前状态**。
+
 这是《软件工程》贯穿项目的**起始代码**。整体骨架、构建脚本、部署与 CI 已经就位，
 **四个限界上下文中的 Identity（身份与认证）是完整的参考实现**，其余三个上下文的核心业务留给你们按 Sprint 实现。
 
-现在克隆下来直接跑 `mvn test`，你会看到**大量失败的测试**——这不是环境坏了，这是你们这学期的需求说明书。
+起始基线下克隆下来直接跑 `mvn test` 会看到大量失败的测试——那不是环境坏了，是当学期的需求说明书。**截至 2026-12-03，四个上下文已全部实现，`mvn test` 全绿**（见上方状态表）。
 
 ## 1. 五分钟跑起来
 
@@ -11,7 +34,7 @@
 # 1) 起中间件（需要 Docker）
 docker compose -f deploy/docker-compose.yml up -d mysql redis
 
-# 2) 编译并跑测试（第一次会红，这是预期的）
+# 2) 编译并跑测试（起始基线下第一次会红，这是预期的；本仓库当前已全绿）
 cd backend && mvn clean test
 
 # 3) 启动后端（dev profile，不要加 demo，因为演示数据依赖尚未实现的业务代码）
@@ -23,6 +46,8 @@ cd ../frontend && npm install && npm run dev      # http://localhost:5173
 
 接口文档：http://localhost:8080/swagger-ui.html
 
+> 演示数据：四个上下文实现完毕后可用 `demo` profile 起演示账号（教师 T2001 / 学生 2023001），步骤见 [`docs/final/demo-script.md`](docs/final/demo-script.md)。
+
 ## 2. 已经给你们的 vs 需要你们写的
 
 | 已提供（读懂它，不要重写） | 需要你们实现 |
@@ -32,14 +57,14 @@ cd ../frontend && npm install && npm run dev      # http://localhost:5173
 | **Identity 上下文完整实现**（注册、登录、课程、角色）——当作范例 | 前端页面的功能增强（见第 6 节） |
 | 所有 `*-api` 发布语言、所有基础设施适配器（JPA / Redis / JDBC）与 REST 控制器 | 你们自己补充的单元测试（领域层覆盖率要求见第 5 节） |
 | 安全链、发件箱中继、全局异常处理、Flyway 迁移、Docker、CI | |
-| **107 个 `TODO` 方法与 38 个随之失败的测试**（领域测试 + 应用层用例测试 + 端到端集成测试） | |
+| **107 个 `TODO` 方法与 38 个随之失败的测试**（领域测试 + 应用层用例测试 + 端到端集成测试）→ **已于 S2–S4 全部实现** | |
 
 > 为什么基础设施是给好的？因为本课程要考察的是**领域建模与架构约束**，而不是 JPA 映射的熟练度。
 > 你只要把领域方法写对，适配器就能正常工作。
 
 ## 3. 怎么开始：跟着测试走
 
-1. 打开 `docs/学生任务清单.md`，里面列出了全部 107 个 `TODO` 方法及其所在文件。
+1. 打开 `docs/学生任务清单.md`，里面列出了全部 107 个 `TODO` 方法及其所在文件（**已全部完成，该清单现作历史任务索引**）。
 2. 从 Q&A 的领域层开始：`co-qa/co-qa-domain/src/test/java/.../QuestionTest.java` 就是规格说明。
 3. 运行单个测试类：`mvn test -pl co-qa/co-qa-domain -Dtest=QuestionTest`
 4. 红 → 绿 → 重构，逐个把测试变绿；再写应用层，让 `AnswerAndVoteServiceTest` 变绿。
@@ -69,6 +94,8 @@ cd ../frontend && npm install && npm run dev      # http://localhost:5173
 | 前端 | 类型检查与构建通过 | `cd frontend && npm run typecheck && npm run build` |
 | 流水线 | GitHub Actions 全绿 | 推送后看 Actions 页 |
 
+> 覆盖率门禁已启用（`domain.coverage.minimum=0.70`，commit `319900f`），当前基线与实测见 [`docs/team/coverage-baseline.md`](docs/team/coverage-baseline.md)；门禁口径决策见 [ADR-011](docs/adr/011-覆盖率门禁口径.md)。
+
 **不要为了让测试通过而删测试或放宽断言**——CI 的历史记录会保留每一次改动，这属于学术诚信范畴。
 
 ## 6. 前端增强任务（S4 建议）
@@ -83,7 +110,7 @@ cd ../frontend && npm install && npm run dev      # http://localhost:5173
 
 ## 7. 你必须先读的三份材料
 
-1. `docs/adr/`：8 条架构决策记录——**为什么**这样设计比代码本身更重要；
+1. `docs/adr/`：11 条架构决策记录（`ADR-001`~`011`）——**为什么**这样设计比代码本身更重要；
 2. 《CampusOverflow 软件架构设计文档（arc42）》：第 5 章构建块视图、第 6 章运行时视图、第 10 章质量场景；
 3. `docs/错误码.md`：错误码分段与 HTTP 状态映射，实现领域异常时必须遵守。
 
