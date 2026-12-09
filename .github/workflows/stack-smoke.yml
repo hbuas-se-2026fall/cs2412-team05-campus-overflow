@@ -121,6 +121,23 @@ jobs:
             exit 1
           fi
 
+      - name: 端到端测试（Playwright，真实浏览器旅程）
+        run: |
+          set -o pipefail
+          cd e2e
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          # 编排栈里前端由 co-web(Nginx) 提供，同源访问 API
+          E2E_BASE_URL=http://localhost npx playwright test --reporter=list,junit,html
+
+      - name: 归档 E2E 报告
+        if: always()
+        run: |
+          mkdir -p evidence
+          cp -r e2e/test-results evidence/07-e2e-results 2>/dev/null || true
+          cp -r e2e/playwright-report evidence/07-e2e-report 2>/dev/null || true
+          { echo "E2E 报告已归档到 evidence/07-e2e-report 与 test-results"; } | tee evidence/07-e2e.txt
+
       - name: 生成流量（供监控采集）
         continue-on-error: true
         run: |
