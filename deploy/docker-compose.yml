@@ -6,6 +6,8 @@ services:
   mysql:
     image: mysql:8.0.39
     container_name: co-mysql
+    # 容器异常退出或宿主重启后自动拉起；手动 docker stop 不会被拉起（K3 / 运维手册 R3）
+    restart: unless-stopped
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_0900_ai_ci
@@ -28,6 +30,8 @@ services:
   redis:
     image: redis:7-alpine
     container_name: co-redis
+    # 容器异常退出或宿主重启后自动拉起；手动 docker stop 不会被拉起（K3 / 运维手册 R3）
+    restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
     ports: ["6379:6379"]
     volumes: ["redis-data:/data"]
@@ -44,6 +48,8 @@ services:
       context: ..
       dockerfile: deploy/backend.Dockerfile
     container_name: co-backend
+    # 容器异常退出或宿主重启后自动拉起；手动 docker stop 不会被拉起（K3 / 运维手册 R3）
+    restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES:-prod,demo}   # demo 会写入演示数据，正式使用时去掉
       DB_HOST: mysql
@@ -70,6 +76,8 @@ services:
       context: ..
       dockerfile: deploy/frontend.Dockerfile
     container_name: co-web
+    # 容器异常退出或宿主重启后自动拉起；手动 docker stop 不会被拉起（K3 / 运维手册 R3）
+    restart: unless-stopped
     depends_on:
       backend: { condition: service_started }
     ports: ["80:80"]
@@ -82,6 +90,8 @@ services:
   prometheus:
     image: prom/prometheus:v2.54.1
     container_name: co-prometheus
+    # 容器异常退出或宿主重启后自动拉起；手动 docker stop 不会被拉起（K3 / 运维手册 R3）
+    restart: unless-stopped
     profiles: ["observability"]
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
@@ -92,6 +102,8 @@ services:
   alertmanager:
     image: prom/alertmanager:v0.27.0
     container_name: co-alertmanager
+    # 容器异常退出或宿主重启后自动拉起；手动 docker stop 不会被拉起（K3 / 运维手册 R3）
+    restart: unless-stopped
     profiles: ["observability"]
     volumes: ["./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro"]
     ports: ["9093:9093"]
@@ -99,6 +111,8 @@ services:
   grafana:
     image: grafana/grafana:11.2.0
     container_name: co-grafana
+    # 容器异常退出或宿主重启后自动拉起；手动 docker stop 不会被拉起（K3 / 运维手册 R3）
+    restart: unless-stopped
     profiles: ["observability"]
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
