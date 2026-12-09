@@ -81,6 +81,17 @@ jobs:
         working-directory: frontend
         run: npm run build
 
+  docs:
+    name: 文档一致性校验
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      # docs/错误码.md 的「完整清单」由源码生成，改码后必须同步文档
+      - name: 校验错误码清单与代码一致
+        run: python3 scripts/error_codes.py --check
+
   sonar:
     name: SonarQube static analysis
     runs-on: ubuntu-latest
