@@ -138,7 +138,7 @@ git log -p --all --diff-filter=M -- '**/*Test.java' | grep '^-.*assert'
 |---|---|---|---|
 | T1 | 测试服务器部署验证 | `deploy` job 需要仓库 secrets（`DEPLOY_HOST`/`DEPLOY_USER`/`DEPLOY_SSH_KEY`）与变量 `DEPLOY_ENABLED=true`、`DEPLOY_PATH` | 答辩前完成一次真实部署并截图冒烟结果 |
 | T2 | 全员贡献材料补齐 | `role-commitment` / `skill-matrix` / `hello` 三类各 **5 份**已全在库（2026-11-19 核对）；但「本人在自己账号下提交过」这一层的证据强弱不一 | 逐人核对本人提交与评审证据：打开 `git log --author=<本人 GitHub 账号>` 与 PR 列表，确认每人至少有 1 次本人提交 + 1 次对他人 PR 的评审。组长代录的 hello 文件不能当作本人提交证据 |
-| T3 | 会议纪要归档 | 4 份已归档（#93/#95，2026-11-26）：Sprint 1 计划会、Sprint 3 评审会、Sprint 3 回顾会、Sprint 4 计划会，均整理自 `docs/scrum/` 过程记录并保留参会人待确认标注 | 补参会人逐人确认记录（方式+日期）后将标注转为已确认 |
+| T3 | 会议纪要归档 | 4 份纪要已归档（#93/#95）：Sprint 1 计划会、Sprint 3 评审会、Sprint 3 回顾会、Sprint 4 计划会；**参会人已于 2026-12-09 微信群逐人确认**（5 人回复「在，2026.12.9」，截图 `docs/meetings/2026-12-09-attendee-confirmation.png`），四份纪要里「待各成员本人确认」的标注已全部转为已确认 | 已完成。若验收方要求逐场追溯出席细节，由成员本人另行说明 |
 | T4 | `CO_FIELD_KEY` 默认值整改 | compose 内硬编码默认值可被解密 | 生产使用 `deploy/.env` 覆盖（运维手册 4.2） |
 | T5 | 悬赏/越权边界验收 | 规则层已有证据（`qa-t5-bounty-authz-2026-11-05.md` §1；#86 又补了到期不可结算、重复关闭被拒等 11 条）；**接口级越权仍无响应码证据**（本机无 Docker） | 由有 Docker 环境的成员起栈后补「三角色 × 5 边界接口」响应码表格，再关 Issue #11。答辩前若仍无环境，按「代码核对 + 领域层单测，未做接口级实测」表述 |
 
