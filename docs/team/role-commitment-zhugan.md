@@ -51,5 +51,5 @@
 签名方式：commit message 末尾 Signed-off-by: 朱淦 <1281174309@qq.com>
 ```
 
-> 本承诺书与 [roster.md](roster.md)、[charter-v1.0.md](charter-v1.0.md) 中的角色定义一致；
+> 本承诺书与 [团队章程 v1.0 §2 成员与角色](../团队章程v1.0.md)、[团队章程 v1.0 §3 职责矩阵](../团队章程v1.0.md) 中的角色定义一致；
 > 角色按组长分工表执行：组长 = PO + 仓库管理员，组员A = SM，组员B = 后端，组员C = 前端，组员D = Developer + QA。
