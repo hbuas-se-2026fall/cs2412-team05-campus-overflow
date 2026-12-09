@@ -66,9 +66,11 @@ CampusOverflow v1.0.0 是《软件工程》贯穿项目（Sprint 0–4，8 周�
 | `v0.3.0` | `ca38d40` | 2026-10-27 | Sprint 2 合入（PR #20）：QA 核心链路 + 悬赏 + 前端增强 |
 | `v0.9.0` | `502bbd6` | 2026-10-27 | 发布候选：统一错误码（PR #3）、代码评审债务清理 |
 | `v1.0.0` | `026f2e5` | 2026-10-30 | 正式发布：CODEOWNERS 强制评审 + final 文档同步（#51） |
+| `v1.0.1` | `3d5faed` | 2026-12-03 | 补丁版发布：develop 合入 main 作为发布基线（#68），内容成文于 2026-11-19、标签实际打于 2026-12-03（Release 发布 03:38Z） |
 
-> 5 个标签均落在 `develop` 与 `main` 的共同历史上（`git tag --contains <sha>` 可核），于 2026-10-28 统一推送并建 GitHub Release。
-> 上表提交号以 `git for-each-ref refs/tags --format='%(refname:short) %(objectname:short)'` 的输出为准——本表曾误记 `v0.1.0`/`v1.0.0` 的提交号，2026-11-26 按实际标签订正。
+> 前 5 个标签（`v0.1.0`~`v1.0.0`）均落在 `develop` 与 `main` 的共同历史上（`git tag --contains <sha>` 可核），于 2026-10-28 统一推送并建 GitHub Release。
+> `v1.0.1` 单独说明：该标签指向 `main` 上的发布基线合并提交 `3d5faed`，与当前 `develop` 为分叉关系（`git compare` 实测 ahead 2 / behind 35），**不属于上述"共同历史"的 5 个标签**。按「不重写已推送历史」约定不打回 v1.0.0、也不移动已有标签。
+> 上表提交号以 `git for-each-ref refs/tags --format='%(refname:short) %(objectname:short)'` 的输出为准——本表曾误记 `v0.1.0`/`v1.0.0` 的提交号，2026-11-26 按实际标签订正；`v1.0.1` 行于 2026-12-08 按同一方式补记。
 
 ---
 
