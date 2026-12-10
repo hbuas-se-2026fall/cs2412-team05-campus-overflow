@@ -1,0 +1,269 @@
+# 部署演练：把整套系统真部署到一台公网可达的主机上（US-025 / Issue #48）
+#
+# 为什么需要：
+#   `ci.yml` 的 deploy job 要 vars.DEPLOY_ENABLED == 'true' 且配好 DEPLOY_HOST /
+#   DEPLOY_USER / DEPLOY_SSH_KEY，仓库这三项至今是 0 —— 所以它从建仓起一次没执行过，
+#   永远 skipped。团队没有常驻服务器，这是事实，不靠改文档解决。
+#
+#   本工作流回答的是另一个问题：**这套编排部署到一台真实主机上、从公网访问，
+#   到底能不能用。** runner 是一台干净的 Ubuntu，自带 Docker；跑完整套 compose 之后
+#   用 Cloudflare 快速隧道（trycloudflare）把它暴露到公网，再用 runner 之外的视角
+#   （经 Cloudflare 边缘回源）curl 自己的服务，拿到真实公网 URL。
+#
+# 这条证据能证明什么、不能证明什么（写清楚，避免又被当成"部署已上线"）：
+#   能：镜像可构建、依赖顺序正确、7 项健康检查通过、公网可达并返回 200、
+#       运维手册的启停/巡检命令确实能跑
+#   不能：常驻。runner 随 job 结束销毁，隧道与 URL 同时失效；答辩期间要保持可访问，
+#       得重新触发一次并保持 job 运行（hold_minutes）。
+#
+# 与 #75 的口径一致：不拿「编排能起来」冒充「线上已部署」。这里给的是
+# 「一次性公网实例已验证可达」，Issue #48 是否关闭由验收人按证据决定。
+
+name: 部署演练（公网可达实例）
+
+on:
+  workflow_dispatch:
+    inputs:
+      hold_minutes:
+        description: "保持在线分钟数（0 = 验证完即退出；建议 ≤45，job timeout 60 分钟）"
+        required: false
+        default: "30"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-rehearsal
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: 部署 + 公网验证
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    env:
+      BACKEND_IMAGE: campus-overflow-backend:local
+      WEB_IMAGE: campus-overflow-web:local
+      COMPOSE: deploy/docker-compose.yml
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 记录环境
+        run: |
+          mkdir -p evidence
+          {
+            echo "# 部署演练环境"
+            echo
+            echo "- runner: $RUNNER_OS / $RUNNER_ARCH"
+            echo "- 提交: $GITHUB_SHA"
+            echo "- 触发: $GITHUB_EVENT_NAME（hold=${HOLD} 分钟）"
+            echo
+            echo '```'
+            docker version --format 'Docker {{.Server.Version}}'
+            docker compose version
+            uname -a
+            echo '```'
+          } | tee evidence/00-env.md
+        env:
+          HOLD: ${{ inputs.hold_minutes }}
+
+      # 构建与启动：与运维手册 §3.1「一键启动」同一条命令，不额外发明流程
+      - name: 构建镜像
+        run: |
+          set -o pipefail
+          docker build -f deploy/backend.Dockerfile -t "$BACKEND_IMAGE" . 2>&1 | tail -15
+          docker build -f deploy/frontend.Dockerfile -t "$WEB_IMAGE" . 2>&1 | tail -15
+
+      - name: 一键启动（运维手册 §3.1）
+        run: |
+          set -o pipefail
+          docker compose -f "$COMPOSE" up -d --wait --wait-timeout 600 2>&1 | tee evidence/01-up.log
+          docker compose -f "$COMPOSE" ps | tee evidence/02-ps.txt
+
+      # 7 项健康检查：逐条对应 docs/ops/运维手册.md §3.2，不另立口径
+      - name: 健康检查（运维手册 §3.2 七项）
+        run: |
+          set -o pipefail
+          mkdir -p evidence
+          fail=0
+          chk() { # name, expected, actual
+            if [ "$2" = "$3" ]; then echo "- ✅ $1：$3"; else echo "- ❌ $1：期望 $2，实际 $3"; fail=1; fi
+          }
+
+          echo "## 健康检查（运维手册 §3.2）" > evidence/03-health.md
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/actuator/health/readiness || true)
+            [ "$code" = "200" ] && break
+            sleep 2
+          done
+
+          echo "" >> evidence/03-health.md
+          curl -s http://localhost:8080/actuator/health | tee evidence/03-health.json >> evidence/03-health.md
+          alive=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/actuator/health/liveness || true)
+          ready=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/actuator/health/readiness || true)
+          web=$(curl -s -o /dev/null -w '%{http_code}' http://localhost/ || true)
+          api=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/v1/questions || true)
+          via=$(curl -s -o /dev/null -w '%{http_code}' http://localhost/api/v1/questions || true)
+          metrics=$(curl -s http://localhost:8080/actuator/prometheus | grep -c '^http_server_requests' || true)
+          up=$(docker compose -f "$COMPOSE" ps --format '{{.Service}} {{.Status}}' | grep -c 'healthy' || true)
+          restart=$(docker compose -f "$COMPOSE" ps -q | xargs -r docker inspect --format '{{.HostConfig.RestartPolicy.Name}}' | sort -u | tr '\n' ',' || true)
+
+          {
+            echo ""
+            echo "| 项 | 结果 |"
+            echo "| --- | --- |"
+            echo "- 存活探针：$alive"
+            echo "- 就绪探针：$ready"
+            echo "- 前端可达：$web"
+            echo "- 经 Nginx 反代后端：$via"
+            echo "- 指标样本行数：$metrics"
+            echo "- healthy 容器数：$up"
+            echo "- 重启策略：$restart"
+          } >> evidence/03-health.md
+          cat evidence/03-health.md
+
+          chk "存活探针" 200 "$alive"
+          chk "就绪探针" 200 "$ready"
+          chk "前端可达" 200 "$web"
+          chk "同源反代后端" 200 "$via"
+          [ "$metrics" -gt 0 ] || { echo "- ❌ 指标为空"; fail=1; }
+          [ "$up" -ge 4 ] || { echo "- ❌ healthy 容器不足 4 个"; fail=1; }
+          echo "$restart" | grep -q unless-stopped || { echo "- ❌ 重启策略不是 unless-stopped"; fail=1; }
+          echo "" >> evidence/03-health.md
+          [ "$fail" = "0" ] && echo "**7 项全部通过**" >> evidence/03-health.md || echo "**存在失败项**" >> evidence/03-health.md
+          exit $fail
+
+      # 公网暴露：Cloudflare 快速隧道（无需账号、随机域名、随进程结束失效）
+      - name: 建立公网隧道
+        id: tunnel
+        run: |
+          set -o pipefail
+          curl -sSL -o /tmp/cloudflared \
+            https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x /tmp/cloudflared
+          /tmp/cloudflared --version | tee evidence/04-cloudflared.txt
+          nohup /tmp/cloudflared tunnel --url http://localhost:80 --no-autoupdate \
+            > /tmp/tunnel.log 2>&1 &
+          url=""
+          for i in $(seq 1 40); do
+            url=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' /tmp/tunnel.log | head -1 || true)
+            [ -n "$url" ] && break
+            sleep 3
+          done
+          if [ -z "$url" ]; then
+            echo "::error::未能从隧道日志解析出公网 URL"
+            tail -40 /tmp/tunnel.log
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "公网地址：$url"
+          cp /tmp/tunnel.log evidence/04-tunnel.log
+
+      # 从公网侧验证：请求经 Cloudflare 边缘回源到本机，成功即证明外网真的能访问
+      - name: 公网可达性验证
+        run: |
+          set -o pipefail
+          url="${{ steps.tunnel.outputs.url }}"
+          fail=0
+          {
+            echo "## 公网可达性"
+            echo
+            echo "- 地址：$url"
+            echo
+            echo "| 路径 | 状态码 | 耗时 |"
+            echo "| --- | --- | --- |"
+          } > evidence/05-public.md
+
+          probe() {
+            code=000; secs=0
+            for attempt in 1 2 3 4 5; do
+              out=$(curl -s -o /dev/null -w '%{http_code} %{time_total}' "$url$1" 2>/dev/null || echo "000 0")
+              code=${out%% *}; secs=${out##* }
+              [ "$code" = "200" ] && break
+              sleep 5
+            done
+            echo "| \`$1\` | $code | ${secs}s |" >> evidence/05-public.md
+            if [ "$code" != "200" ]; then echo "::error::$1 经公网返回 $code"; fail=1; fi
+          }
+          probe "/"
+          probe "/api/v1/questions"
+          probe "/api/v1/questions?page=1&size=20"
+
+          curl -s "$url/" | head -c 300 > evidence/05-public-body.html
+          # 前端首页里应当出现应用标识，避免「200 是 Cloudflare 错误页」这种假通过
+          if grep -qiE 'campus|overflow|<div id="root"' evidence/05-public-body.html; then
+            echo "" >> evidence/05-public.md
+            echo "首页正文含应用标识 ✅" >> evidence/05-public.md
+          else
+            echo "" >> evidence/05-public.md
+            echo "首页正文未见应用标识 ❌（可能是边缘错误页）" >> evidence/05-public.md
+            fail=1
+          fi
+          cat evidence/05-public.md
+          exit $fail
+
+      - name: 运维手册命令抽测
+        run: |
+          # 手册里的启停/巡检命令必须真的能跑，否则「依据运维手册运维」无从谈起
+          set -o pipefail
+          {
+            echo "## 运维手册命令抽测"
+            echo
+            echo '```'
+            echo '$ docker compose ps'
+            docker compose -f "$COMPOSE" ps
+            echo
+            echo '$ docker compose logs --tail 5 backend'
+            docker compose -f "$COMPOSE" logs --no-color --tail 5 backend
+            echo
+            echo '$ docker compose restart web'
+            docker compose -f "$COMPOSE" restart web
+            sleep 5
+            echo '$ curl -s -o /dev/null -w "%{http_code}" http://localhost/'
+            curl -s -o /dev/null -w '%{http_code}\n' http://localhost/
+            echo '```'
+          } | tee evidence/06-runbook.txt
+
+      - name: 汇总
+        if: always()
+        run: |
+          {
+            echo "### 部署演练结果"
+            echo
+            echo "- 公网地址（job 存活期间有效）：${{ steps.tunnel.outputs.url }}"
+            echo "- 保持在线：${{ inputs.hold_minutes }} 分钟"
+            echo "- 证据：artifact \`deploy-rehearsal-evidence\`"
+            echo
+            echo "> 这是 runner 上的一次性实例，job 结束即失效；**不是常驻线上环境**。"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 上传证据
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-rehearsal-evidence
+          path: evidence/
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: 保持在线（答辩演示用）
+        if: inputs.hold_minutes != '0'
+        run: |
+          end=$(( $(date +%s) + ${{ inputs.hold_minutes }} * 60 ))
+          echo "保持 ${{ inputs.hold_minutes }} 分钟，预计 $(date -d @$end '+%H:%M') 结束"
+          while [ "$(date +%s)" -lt "$end" ]; do
+            if ! pgrep -f 'cloudflared tunnel' >/dev/null; then
+              echo "隧道进程已退出，异常"
+              exit 1
+            fi
+            sleep 30
+          done
+
+      - name: 清理
+        if: always()
+        run: |
+          pkill -f 'cloudflared tunnel' || true
+          docker compose -f "$COMPOSE" down -v --remove-orphans || true
