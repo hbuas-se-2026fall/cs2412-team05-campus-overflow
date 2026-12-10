@@ -26,6 +26,7 @@ on:
   pull_request:
     paths:
       - "deploy/**"
+      - "scripts/check_monitoring_stack.py"
       - ".github/workflows/stack-smoke.yml"
   # 合并后在本分支跑一次验证并回写证据（合并后可删除）
   # develop 也纳入：否则合并到 develop 的运行不会触发，证据文件永远停在最后一次手动触发。
@@ -33,6 +34,7 @@ on:
     branches: ["ci/stack-smoke", "develop"]
     paths:
       - "deploy/**"
+      - "scripts/check_monitoring_stack.py"
       - ".github/workflows/stack-smoke.yml"
 
 permissions:
@@ -162,18 +164,27 @@ jobs:
           echo "已发起 90 次请求"
           curl -s http://localhost:8080/actuator/prometheus | head -40 > evidence/07-prometheus-sample.txt || true
 
-      - name: 校验监控栈（可选）
-        continue-on-error: true
+      - name: 校验监控栈（指标 / 面板 / 告警闭环）
         run: |
-          # observability profile 默认不启动；这里额外拉起来，验证监控配置能加载
+          # 这一步原先是「可选」：只 curl 三个 /-/ready 把状态码写进文件，还带
+          # continue-on-error —— 于是 prometheus/grafana/alertmanager 全 200 只能证明
+          # 三个容器起来了，证明不了「指标的真的抓到了、规则真的加载了、告警能触发」。
+          # US-024（#47）要的正是后三件，所以这里改成硬断言，判据落在可复跑、可本地执行的
+          # scripts/check_monitoring_stack.py：抓取 up==1、业务指标有样本、9 条规则全加载、
+          # 面板已 provision，最后停一次 backend 走完 pending → firing → resolved。
           set -o pipefail
           docker compose -f deploy/docker-compose.yml --profile observability up -d --wait --wait-timeout 300 2>&1 | tail -20
-          sleep 15
-          pm=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:9090/-/ready || true)
-          gf=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/health || true)
-          am=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:9093/-/ready || true)
-          { echo "prometheus_ready=$pm"; echo "grafana_health=$gf"; echo "alertmanager_ready=$am"; } | tee evidence/08-observability.txt
           docker compose -f deploy/docker-compose.yml --profile observability ps > evidence/08-observability-ps.txt 2>&1 || true
+          # 首轮抓取与规则求值：scrape 15s、evaluation 30s；等两轮再断言，避免刚起来就读空表
+          sleep 35
+          python3 scripts/check_monitoring_stack.py \
+            --prom http://localhost:9090 \
+            --grafana http://localhost:3000 \
+            --alertmanager http://localhost:9093 \
+            --rules deploy/alert-rules.yml \
+            --compose deploy/docker-compose.yml \
+            --induce \
+            --out evidence/08-observability.md
 
       - name: 收集日志
         if: always()
@@ -236,11 +247,10 @@ jobs:
             cat evidence/06-status.txt 2>/dev/null || echo '（无）'
             echo '```'
             echo
-            echo "## 监控栈（observability profile）"
+            echo "## 监控栈验收（US-024 / #47）"
             echo
-            echo '```'
-            cat evidence/08-observability.txt 2>/dev/null || echo '（未执行或失败）'
-            echo '```'
+            # 脚本产出的是 markdown 表格，直接内嵌，不用包代码块
+            cat evidence/08-observability.md 2>/dev/null || echo '（未执行或失败）'
           } > docs/verification/stack-smoke-latest.md
 
           # 回写目标就是当前分支（push / 手动触发时 GITHUB_REF 是真实分支）。
