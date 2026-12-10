@@ -140,31 +140,72 @@ jobs:
           [ "$fail" = "0" ] && echo "**7 项全部通过**" >> evidence/03-health.md || echo "**存在失败项**" >> evidence/03-health.md
           exit $fail
 
-      # 公网暴露：Cloudflare 快速隧道（无需账号、随机域名、随进程结束失效）
-      - name: 建立公网隧道
+      # 公网暴露：三级降级。单靠一家不可靠 —— Cloudflare 匿名 quick tunnel 会对
+      # runner 的出口 IP 限流（首跑就是 `quick tunnel provisioning failed with status 429`）。
+      - name: 建立公网隧道（三级降级）
         id: tunnel
         run: |
           set -o pipefail
-          curl -sSL -o /tmp/cloudflared \
-            https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
-          chmod +x /tmp/cloudflared
-          /tmp/cloudflared --version | tee evidence/04-cloudflared.txt
-          nohup /tmp/cloudflared tunnel --url http://localhost:80 --no-autoupdate \
-            > /tmp/tunnel.log 2>&1 &
+          mkdir -p evidence
           url=""
-          for i in $(seq 1 40); do
-            url=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' /tmp/tunnel.log | head -1 || true)
-            [ -n "$url" ] && break
-            sleep 3
-          done
+
+          # 方案 1：Cloudflare 快速隧道，429 时退避重试
+          CF_URL=https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          if curl -sSLf -o /tmp/cloudflared "$CF_URL"; then
+            chmod +x /tmp/cloudflared
+            /tmp/cloudflared --version | tee evidence/04-cloudflared.txt
+            for attempt in 1 2 3; do
+              pkill -f 'cloudflared tunnel' 2>/dev/null || true
+              rm -f /tmp/tunnel.log
+              nohup /tmp/cloudflared tunnel --url http://localhost:80 --no-autoupdate \
+                > /tmp/tunnel.log 2>&1 &
+              for i in $(seq 1 15); do
+                url=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' /tmp/tunnel.log | head -1 || true)
+                [ -n "$url" ] && break
+                grep -q '429' /tmp/tunnel.log && break
+                sleep 3
+              done
+              [ -n "$url" ] && { echo "通道：cloudflare quick tunnel（第 $attempt 次）"; break; }
+              echo "  cloudflared 第 $attempt 次未拿到地址：" ; tail -2 /tmp/tunnel.log
+              sleep $((attempt * 15))
+            done
+            cp /tmp/tunnel.log evidence/04-tunnel-cloudflare.log 2>/dev/null || true
+          else
+            echo "  cloudflared 下载失败，跳过方案 1"
+          fi
+
+          # 方案 2：localhost.run 免账号 SSH 反向隧道
+          if [ -z "$url" ] && command -v ssh >/dev/null; then
+            pkill -f 'localhost.run' 2>/dev/null || true
+            ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ServerAliveInterval=30 \
+                -R 80:localhost:80 nokey@localhost.run > /tmp/ssh.log 2>&1 &
+            for i in $(seq 1 25); do
+              url=$(grep -oE 'https://[a-z0-9]+\.lhr\.life' /tmp/ssh.log | head -1 || true)
+              [ -n "$url" ] && { echo "通道：localhost.run SSH 隧道"; break; }
+              sleep 3
+            done
+            cp /tmp/ssh.log evidence/04-tunnel-ssh.log 2>/dev/null || true
+          fi
+
+          # 方案 3：localtunnel（需 npx；注意它会加一道 IP 确认页，正文断言会挡住假通过）
           if [ -z "$url" ]; then
-            echo "::error::未能从隧道日志解析出公网 URL"
-            tail -40 /tmp/tunnel.log
+            pkill -f 'localtunnel' 2>/dev/null || true
+            nohup npx --yes localtunnel --port 80 > /tmp/lt.log 2>&1 &
+            for i in $(seq 1 25); do
+              url=$(grep -oE 'https://[a-z0-9-]+\.loca\.lt' /tmp/lt.log | head -1 || true)
+              [ -n "$url" ] && { echo "通道：localtunnel"; break; }
+              sleep 3
+            done
+            cp /tmp/lt.log evidence/04-tunnel-lt.log 2>/dev/null || true
+          fi
+
+          if [ -z "$url" ]; then
+            echo "::error::三种隧道方案都未拿到公网地址"
+            for f in evidence/04-tunnel-*.log; do echo "--- $f"; tail -8 "$f"; done
             exit 1
           fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "公网地址：$url"
-          cp /tmp/tunnel.log evidence/04-tunnel.log
 
       # 从公网侧验证：请求经 Cloudflare 边缘回源到本机，成功即证明外网真的能访问
       - name: 公网可达性验证
