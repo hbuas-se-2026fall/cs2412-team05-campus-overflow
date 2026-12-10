@@ -45,8 +45,8 @@ DASHBOARD_UID = "campus-overflow"
 # 至少要有这么多块面板，才算「面板真的 provision 进来了」而不是空壳 dashboard
 MIN_PANELS = 8
 # 告警闭环的等待上限：BackendDown 的 for 是 1m，求值周期 30s，留足两轮余量
-FIRING_TIMEOUT = 240
-RESOLVED_TIMEOUT = 240
+FIRING_TIMEOUT = 180
+RESOLVED_TIMEOUT = 180
 
 
 class Unreachable(Exception):
@@ -206,6 +206,21 @@ def _wait_for(pred, timeout: int, interval: int = 10) -> tuple[bool, float]:
     return False, time.time() - start
 
 
+def _trace(prom: str, tag: str) -> None:
+    """把 up 与 BackendDown 的状态打到日志里。
+
+    第一次实现这里只有「等 240s 后失败」一句结论，看不出是「容器没停」「up 没变 0」
+    还是「规则没求值」。故障注入是一次性动作，失败时必须留下中间状态。
+    """
+    try:
+        up = prom_query(prom, 'up{job="campus-overflow"}')
+        val = up[0]["value"][1] if up else "无样本"
+        alerts = [f"{a.get('name')}={a.get('state')}" for a in prom_alerts(prom)]
+        print(f"  [{tag}] up={val} alerts={alerts or '[]'}", flush=True)
+    except Exception as e:  # noqa: BLE001
+        print(f"  [{tag}] 采集失败：{e}", flush=True)
+
+
 def induce_alert(prom: str, alertmanager: str, compose_file: str) -> list[dict]:
     """停 backend → 等 BackendDown firing → 拉起 → 等 resolved。"""
     items: list[dict] = []
@@ -221,8 +236,24 @@ def induce_alert(prom: str, alertmanager: str, compose_file: str) -> list[dict]:
         return not any(a.get("name") == "BackendDown" and a.get("state") == "firing"
                        for a in prom_alerts(prom))
 
+    _trace(prom, "注入前")
     _compose([compose_file, "stop", "backend"])
-    ok, sec = _wait_for(firing, FIRING_TIMEOUT)
+
+    # 先确认「停容器」被 Prometheus 看见了（up 变 0），再等规则 firing。
+    # 两步分开，失败时才分得清是注入没生效、还是规则没求值。
+    def up_zero() -> bool:
+        up = prom_query(prom, 'up{job="campus-overflow"}')
+        return len(up) == 1 and up[0]["value"][1] == "0"
+
+    saw_zero, sec_zero = _wait_for(up_zero, 90, interval=10)
+    _trace(prom, "停止后")
+    items.append(check(
+        "故障被 Prometheus 感知（up==0）", saw_zero,
+        f"用时 {sec_zero:.0f}s（上限 90s）"
+        + ("" if saw_zero else "；up 未变 0 —— 停容器没有反映到抓取")))
+
+    ok, sec = _wait_for(firing, FIRING_TIMEOUT, interval=10)
+    _trace(prom, "等待 firing 结束")
     items.append(check(
         "故障触发告警 firing", ok,
         f"BackendDown 进入 firing 用时 {sec:.0f}s（上限 {FIRING_TIMEOUT}s）"))
