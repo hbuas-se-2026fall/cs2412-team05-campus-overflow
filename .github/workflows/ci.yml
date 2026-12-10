@@ -92,6 +92,10 @@ jobs:
       - name: 校验错误码清单与代码一致
         run: python3 scripts/error_codes.py --check
 
+      # compose 的 ${VAR} 必须在 deploy/.env.example 里声明，敏感项必须是占位符
+      - name: 校验 deploy 环境变量模板与 compose 一致
+        run: python3 scripts/check_deploy_env.py --list && python3 scripts/check_deploy_env.py
+
   sonar:
     name: SonarQube static analysis
     runs-on: ubuntu-latest
