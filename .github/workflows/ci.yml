@@ -96,6 +96,12 @@ jobs:
       - name: 校验 deploy 环境变量模板与 compose 一致
         run: python3 scripts/check_deploy_env.py --list && python3 scripts/check_deploy_env.py
 
+      # 验收清单里「参会人逐人确认待补」这条挂了很久却没人能说清到底缺谁。此步把
+      # 「参会人是否覆盖全部成员」「声明确认时有没有附存在的证据」变成可失败的检查，
+      # 名单取自 docs/团队章程v1.0.md §2，不硬编码人名。
+      - name: 校验会议纪要参会人覆盖与确认证据
+        run: python3 scripts/check_meetings.py --self-test --matrix
+
   sonar:
     name: SonarQube static analysis
     runs-on: ubuntu-latest
