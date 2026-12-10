@@ -2,6 +2,11 @@
 global:
   scrape_interval: 15s
 
+# 告警规则：与生产同一份文件，本地也要加载，否则「面板正常、告警从来不响」——
+# 排障时最容易误判成「阈值没触发」。目标路径由 docker-compose.local-monitoring.yml 挂载。
+rule_files:
+  - /etc/prometheus/alert-rules.yml
+
 scrape_configs:
   - job_name: campus-overflow
     metrics_path: /actuator/prometheus
