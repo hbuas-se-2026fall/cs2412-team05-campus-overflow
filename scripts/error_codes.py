@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""从后端源码提取业务错误码，生成/校验 `docs/错误码.md` 的「完整清单」区块。
+"""从后端源码提取业务错误码，生成/校验 `docs/错误码.md` 的两个区块。
+
+* 「完整清单」：每个错误码一行，展示**代表消息**（领域层第一处）与定义位置；
+* 「同一错误码的多条消息」：同一个码在别处承载了不同条件时，逐条列出全部消息字面量。
+
+第二个区块解决的是一个具体误读：`ID-1004` 的代表消息是「密码长度应为 8–64 位」，
+而同一个码还负责「密码必须同时包含字母和数字」——只看第一张表的人会以为速查表里写的
+「含字母与数字」是文档写错了。
 
 用法（在仓库根目录执行）：
     python scripts/error_codes.py --check    # 校验文档与代码一致（CI 用，不一致返回 1）
@@ -27,6 +34,8 @@ BACKEND = ROOT / "backend"
 
 BEGIN = "<!-- BEGIN GENERATED:error-codes -->"
 END = "<!-- END GENERATED:error-codes -->"
+BEGIN_MSG = "<!-- BEGIN GENERATED:error-code-messages -->"
+END_MSG = "<!-- END GENERATED:error-code-messages -->"
 
 CODE_RE = r"(?:ID|QA|REP|DIS|AUTH|SYS)-[0-9][0-9A-Z-]*"
 
@@ -136,18 +145,63 @@ def render(found) -> str:
             status, kind, msg, loc = found[code][0]
             extra = ""
             if len(found[code]) > 1:
-                extra = f"（另见 {len(found[code]) - 1} 处）"
+                extra = f"（另见 {len(found[code]) - 1} 处，见下节）"
             lines.append(f"| `{code}` | {status} | {msg}{extra} | `{loc}` |")
     lines.append(END)
     return "\n".join(lines)
 
 
-def splice(original: str, block: str) -> str:
-    if BEGIN in original and END in original:
-        head, rest = original.split(BEGIN, 1)
-        _, tail = rest.split(END, 1)
+def distinct_messages(entries) -> list[tuple[str, str, int]]:
+    """把同一码的多条定义按「消息字面量」去重：返回 [(消息, 首次出现位置, 出现次数)]。"""
+    ordered: list[tuple[str, str, int]] = []
+    seen: dict[str, int] = {}
+    for _, _, msg, loc in entries:
+        if msg in seen:
+            index = seen[msg]
+            text, first_loc, count = ordered[index]
+            ordered[index] = (text, first_loc, count + 1)
+        else:
+            seen[msg] = len(ordered)
+            ordered.append((msg, loc, 1))
+    return ordered
+
+
+def render_messages(found) -> str:
+    multi = {code: entries for code, entries in found.items() if len(distinct_messages(entries)) > 1}
+    total = sum(len(distinct_messages(entries)) for entries in multi.values())
+    lines = [
+        BEGIN_MSG,
+        f"<!-- 本区块由 scripts/error_codes.py 生成，共 {len(multi)} 个错误码存在多条消息（合计 {total} 条）；请勿手工编辑。 -->",
+        "| 错误码 | 消息字面量 | 定义位置 |",
+        "| --- | --- | --- |",
+    ]
+    for prefix, title in GROUPS:
+        group = sorted(code for code in multi if code.startswith(prefix))
+        if not group:
+            continue
+        lines.append(f"| **{title}** | | |")
+        for code in group:
+            for index, (msg, loc, count) in enumerate(distinct_messages(multi[code])):
+                suffix = f"（同消息另见 {count - 1} 处）" if count > 1 else ""
+                name = f"`{code}`" if index == 0 else ""
+                lines.append(f"| {name} | {msg}{suffix} | `{loc}` |")
+    lines.append(END_MSG)
+    return "\n".join(lines)
+
+
+def splice_block(original: str, block: str, begin: str, end: str) -> str:
+    """替换指定标记之间的内容；标记不存在时把区块追加到文末。"""
+    if begin in original and end in original:
+        head, rest = original.split(begin, 1)
+        _, tail = rest.split(end, 1)
         return head + block + tail
     return original.rstrip("\n") + "\n\n" + block + "\n"
+
+
+def extract_block(original: str, begin: str, end: str) -> str | None:
+    if begin not in original or end not in original:
+        return None
+    return original.split(begin, 1)[1].split(end, 1)[0].strip()
 
 
 def main() -> int:
@@ -160,23 +214,32 @@ def main() -> int:
         return 2
 
     found = collect()
-    block = render(found)
     original = DOC.read_text(encoding="utf-8")
+    blocks = (
+        (render(found), BEGIN, END, "完整清单"),
+        (render_messages(found), BEGIN_MSG, END_MSG, "同一错误码的多条消息"),
+    )
 
     if args.write:
-        DOC.write_text(splice(original, block), encoding="utf-8", newline="\n")
-        print(f"written: {DOC.relative_to(ROOT)} ({len(found)} codes)")
+        text = original
+        for block, begin, end, _ in blocks:
+            text = splice_block(text, block, begin, end)
+        DOC.write_text(text, encoding="utf-8", newline="\n")
+        multi = sum(1 for entries in found.values() if len(distinct_messages(entries)) > 1)
+        print(f"written: {DOC.relative_to(ROOT)} ({len(found)} codes, {multi} multi-message)")
         return 0
 
-    if BEGIN not in original:
-        print("FAIL: docs/错误码.md 缺少生成区块标记", file=sys.stderr)
-        return 1
-    current = original.split(BEGIN, 1)[1].split(END, 1)[0]
-    expected = block.split(BEGIN, 1)[1].split(END, 1)[0]
-    if current.strip() != expected.strip():
-        print("FAIL: docs/错误码.md 的完整清单与代码不一致，请运行 --write 后提交", file=sys.stderr)
-        return 1
-    print(f"OK: {len(found)} error codes in sync")
+    for block, begin, end, title in blocks:
+        current = extract_block(original, begin, end)
+        if current is None:
+            print(f"FAIL: docs/错误码.md 缺少「{title}」的生成区块标记 {begin}", file=sys.stderr)
+            return 1
+        expected = block.split(begin, 1)[1].split(end, 1)[0].strip()
+        if current != expected:
+            print(f"FAIL: docs/错误码.md 的「{title}」与代码不一致，请运行 --write 后提交", file=sys.stderr)
+            return 1
+    multi = sum(1 for entries in found.values() if len(distinct_messages(entries)) > 1)
+    print(f"OK: {len(found)} error codes in sync, {multi} with multiple messages")
     return 0
 
 
