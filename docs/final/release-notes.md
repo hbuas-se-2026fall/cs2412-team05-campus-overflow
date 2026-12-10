@@ -123,7 +123,7 @@ CampusOverflow v1.0.0 是《软件工程》贯穿项目（Sprint 0–4，8 周�
 |---|---|---|---|
 | K1 | `deploy/docker-compose.yml` 中 `CO_FIELD_KEY` 带仓库内硬编码默认值 | 加密字段可被仓库读者解密 | 生产用 `deploy/.env` 覆盖；后续从 compose 移除默认值 |
 | K2 | `SPRING_PROFILES_ACTIVE` 默认含 `demo` | 正式环境会写入演示数据 | 生产部署显式置 `prod`（见 runbook 4.4） |
-| K3 | 单机 `docker compose` 部署，无多副本 | 无高可用，容器挂即不可用 | 课程场景可接受；建议补 `restart: unless-stopped` |
+| K3 | 单机 `docker compose` 部署，无多副本 | 无高可用，容器挂即不可用 | 课程场景可接受；**已为 7 个服务配置 `restart: unless-stopped`**（异常退出/宿主重启自动拉起，手动 `docker stop` 不触发），单机无多副本这一点不变 |
 | K4 | 告警规则已配置但未接外部通知渠道 | 告警仅在 UI 可见 | `alertmanager.yml` 预留 webhook，接群机器人即可 |
 | K5 | 悬赏边界场景未完全验证 | 积分不足、重复发布、到期结算 | QA 专用环境复测（见前端联调记录"待联合验收"） |
 | K6 | 教师/学生越权接口未完全验证 | 悬赏发布、教师认证等受限 API 的越权拒绝 | QA 复测后关闭 Issue #11 |
