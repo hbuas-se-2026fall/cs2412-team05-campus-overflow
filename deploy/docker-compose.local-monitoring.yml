@@ -5,3 +5,6 @@ services:
   prometheus:
     volumes:
       - ./prometheus.local.yml:/etc/prometheus/prometheus.yml:ro
+      # prometheus.local.yml 的 rule_files 指到这里；不挂就是「配置里有、容器里没有」，
+      # Prometheus 会以「error loading rules」启动失败，或被 --no-deps 跳过而默默不加载规则。
+      - ./alert-rules.yml:/etc/prometheus/alert-rules.yml:ro

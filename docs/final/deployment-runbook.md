@@ -106,10 +106,22 @@ MySQL 首次初始化建库约需 30–60 秒；backend 健康检查 `retries: 3
 | `DB_PASSWORD` | `campus_dev_pwd` | 强密码 | 应用数据库账号密码 |
 | `MYSQL_ROOT_PASSWORD` | `root_dev_pwd` | 强密码 | 仅容器内使用 |
 | `CO_FIELD_KEY` | 仓库内默认值 | **必须重新生成** | 字段级加密密钥（`openssl rand -base64 32`） |
-| `COOKIE_SECURE`（容器内） | Compose 中固定为 `false` | 走 HTTPS 时用下方 override 设为 `true` | 仅在 `.env` 写入同名变量不会覆盖此固定值 |
+| `COOKIE_SECURE` | `false` | 走 HTTPS 时设为 `true` | Compose 取 `${COOKIE_SECURE:-false}`，**写进 `.env` 即生效**；下方 override 仍然可用（显式覆盖优先） |
 | `GRAFANA_PASSWORD` | `admin` | 强密码 | 监控栈 |
 
-生产覆盖方式：在 `deploy/` 下创建 `.env`（已被 `.gitignore` 忽略，禁止提交），命令中显式用 `--env-file` 加载。从仓库根目录执行：
+生产覆盖方式：优先从仓库模板 **`deploy/.env.example`** 复制一份 `.env`（已被 `.gitignore` 忽略，禁止提交），再把占位符换成真实值；命令中显式用 `--env-file` 加载。从仓库根目录执行：
+
+```bash
+cp deploy/.env.example deploy/.env
+# 用编辑器替换全部 <占位符>，并把 SPRING_PROFILES 改成 prod
+$EDITOR deploy/.env
+chmod 600 deploy/.env
+
+# 自检：compose 变量是否都在模板里、敏感项是否仍是占位符
+python3 scripts/check_deploy_env.py
+```
+
+等价的显式写法（不依赖模板时可直接建文件）：
 
 ```bash
 cat > deploy/.env <<'EOF'
@@ -118,11 +130,12 @@ DB_PASSWORD=<强密码>
 MYSQL_ROOT_PASSWORD=<强密码>
 CO_FIELD_KEY=<openssl rand -base64 32 生成值>
 GRAFANA_PASSWORD=<强密码>
+COOKIE_SECURE=true
 EOF
 chmod 600 deploy/.env
 ```
 
-基础 Compose 将 `COOKIE_SECURE` 固定为 `false`。已配置 HTTPS 的生产环境另建 override；HTTP 演示环境使用基础配置即可：
+基础 Compose 的 `COOKIE_SECURE` 默认值为 `false`。已配置 HTTPS 的生产环境可以直接在 `.env` 里置 `true`；需要显式锁定（不依赖 `.env`）时再另建 override：
 
 ```bash
 cat > deploy/docker-compose.override.yml <<'EOF'

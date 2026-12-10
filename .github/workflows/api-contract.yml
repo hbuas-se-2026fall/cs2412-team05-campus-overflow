@@ -1,0 +1,27 @@
+name: API 契约核对
+
+# 前端调用 / 后端路由 / Postman 集合三处路径必须一致（docs/verification/api-contract-2026-12-10.md）。
+# 纯标准库、秒级，不挂需要 JDK/Node 的 ci.yml 主链路，PR 上单独显示为一个 status check。
+
+on:
+  push:
+    branches: [main, develop, "sprint/**"]
+  pull_request:
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+jobs:
+  api-contract:
+    name: API 契约核对
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 先跑自检（证明比对能报出错配）
+        run: python3 scripts/check_api_contract.py --self-test
+
+      - name: 校验前端、后端、Postman 三方路径一致
+        run: python3 scripts/check_api_contract.py
