@@ -1,0 +1,27 @@
+name: 运维告警一致性
+
+# 告警规则 / Prometheus 配置 / 运维手册三处说法必须一致（docs/ops/alert-rules-audit-2026-12-10.md）。
+# 纯标准库、秒级，不挂需要 JDK/Node 的 ci.yml 主链路，PR 上单独显示为一个 status check。
+
+on:
+  push:
+    branches: [main, develop, "sprint/**"]
+  pull_request:
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+jobs:
+  alert-rules:
+    name: 告警规则一致性
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 先跑自检（证明断言能报出反例）
+        run: python3 scripts/check_alert_rules.py --self-test
+
+      - name: 校验规则、配置、手册三方一致
+        run: python3 scripts/check_alert_rules.py
