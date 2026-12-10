@@ -24,6 +24,11 @@
       "key": "csrfToken",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "questionId",
+      "value": "1",
+      "type": "string"
     }
   ],
   "item": [
@@ -180,6 +185,252 @@
               ]
             },
             "description": "发布问题成功用例（对应实验详案 Lab 4 提交物 4）。\n请求体字段（与 QuestionController.QuestionRequest 一致）：\n- courseId：可选，课程 ID（Long，可为 null）；\n- title：必填，≤150 字符；\n- body：必填，≤30000 字符；\n- tags：必填，1-5 个标签。\n成功返回 201 {\"id\": <questionId>}。需要先执行「登录」与「获取 CSRF Token」两个前置请求（未登录返回 401，缺少 CSRF 返回 403）。"
+          },
+          "response": []
+        }
+      ]
+    }
+,
+    {
+      "name": "演示闭环（对应 E2E-01 ~ E2E-04）",
+      "description": "评审/答辩现场按顺序点的读取与写入入口，路径与方法由 scripts/check_api_contract.py 对后端路由机械校验。非 GET 请求需要 X-XSRF-TOKEN：先跑「获取 CSRF Token」，把 XSRF-TOKEN Cookie 的值填进 csrfToken 变量。",
+      "item": [
+        {
+          "name": "问题列表（最新）",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/questions?page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "questions"
+              ]
+            },
+            "description": "查询参数：page（默认 1）、courseId（可选）。公开接口，不需要登录。对应 E2E-01 的「首页最新列表」。"
+          },
+          "response": []
+        },
+        {
+          "name": "问题详情",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/questions/{{questionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "questions",
+                "{{questionId}}"
+              ]
+            },
+            "description": "questionId 取自列表返回的第一条，或「发布问题」返回的 id。公开接口。详情页 P95 是 QS-01 的观测口径（运维手册 §7.2）。"
+          },
+          "response": []
+        },
+        {
+          "name": "搜索问题",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/search/questions?q=数据结构&page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "search",
+                "questions"
+              ]
+            },
+            "description": "参数：q、courseId、tag、sort（relevance/newest/active/hot）、unanswered、bounty、page、size。q 的每个词项至少 2 个字符（DIS-1001）。公开接口。"
+          },
+          "response": []
+        },
+        {
+          "name": "热门标签",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/tags/popular?limit=15",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "tags",
+                "popular"
+              ]
+            },
+            "description": "首页侧栏用。公开接口。"
+          },
+          "response": []
+        },
+        {
+          "name": "发布回答",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"这是通过集合提交的示例回答，用于验证提问到回答的链路。\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/questions/{{questionId}}/answers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "questions",
+                "{{questionId}}",
+                "answers"
+              ]
+            },
+            "description": "需要登录 + CSRF。请求体字段取自前端 api.ts 的实际调用（{ body }）。成功返回 201 {\"id\": <answerId>}。"
+          },
+          "response": []
+        },
+        {
+          "name": "投票（问题或回答）",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetType\": \"QUESTION\",\n  \"targetId\": {{questionId}},\n  \"value\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/votes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "votes"
+              ]
+            },
+            "description": "需要登录 + CSRF。value ∈ {-1, 0, 1}；不能给自己的内容投票（QA-1015）。targetType 可改 ANSWER 并换 answerId。"
+          },
+          "response": []
+        },
+        {
+          "name": "发表评论",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-XSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetType\": \"QUESTION\",\n  \"targetId\": {{questionId}},\n  \"body\": \"示例评论\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/comments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "comments"
+              ]
+            },
+            "description": "需要登录 + CSRF。parentId 可选，最多回复一层（QA-1002）。"
+          },
+          "response": []
+        },
+        {
+          "name": "我的通知",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/notifications?page=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications"
+              ]
+            },
+            "description": "需要登录。对应 E2E-03 的「回答被采纳后收到通知」。未单列 unread-count 与 read-all。"
+          },
+          "response": []
+        },
+        {
+          "name": "排行榜",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/leaderboard?period=week",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "leaderboard"
+              ]
+            },
+            "description": "period：week / month / term / all（后端转大写），limit 默认 20。公开接口。"
           },
           "response": []
         }
