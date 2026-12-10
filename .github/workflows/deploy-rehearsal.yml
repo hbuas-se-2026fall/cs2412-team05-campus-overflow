@@ -22,6 +22,10 @@
 name: 部署演练（公网可达实例）
 
 on:
+  # workflow_dispatch 由默认分支注册；本工作流先在专用分支上跑通，故同时接受该分支的 push。
+  # 分支用完即删，避免任何人 push 就把一套公网可达的环境暴露出去。
+  push:
+    branches: ["deploy/rehearsal"]
   workflow_dispatch:
     inputs:
       hold_minutes:
@@ -46,6 +50,8 @@ jobs:
       BACKEND_IMAGE: campus-overflow-backend:local
       WEB_IMAGE: campus-overflow-web:local
       COMPOSE: deploy/docker-compose.yml
+      # push 触发时 inputs 为空，兜底为 0（验证完即退出），避免 hold 步骤里出现空算术
+      HOLD_MINUTES: ${{ inputs.hold_minutes || '0' }}
 
     steps:
       - name: 检出代码
@@ -59,7 +65,7 @@ jobs:
             echo
             echo "- runner: $RUNNER_OS / $RUNNER_ARCH"
             echo "- 提交: $GITHUB_SHA"
-            echo "- 触发: $GITHUB_EVENT_NAME（hold=${HOLD} 分钟）"
+            echo "- 触发: $GITHUB_EVENT_NAME（hold=$HOLD_MINUTES 分钟）"
             echo
             echo '```'
             docker version --format 'Docker {{.Server.Version}}'
@@ -67,8 +73,6 @@ jobs:
             uname -a
             echo '```'
           } | tee evidence/00-env.md
-        env:
-          HOLD: ${{ inputs.hold_minutes }}
 
       # 构建与启动：与运维手册 §3.1「一键启动」同一条命令，不额外发明流程
       - name: 构建镜像
@@ -234,7 +238,7 @@ jobs:
             echo "### 部署演练结果"
             echo
             echo "- 公网地址（job 存活期间有效）：${{ steps.tunnel.outputs.url }}"
-            echo "- 保持在线：${{ inputs.hold_minutes }} 分钟"
+            echo "- 保持在线：$HOLD_MINUTES 分钟"
             echo "- 证据：artifact \`deploy-rehearsal-evidence\`"
             echo
             echo "> 这是 runner 上的一次性实例，job 结束即失效；**不是常驻线上环境**。"
@@ -250,10 +254,10 @@ jobs:
           if-no-files-found: warn
 
       - name: 保持在线（答辩演示用）
-        if: inputs.hold_minutes != '0'
+        if: env.HOLD_MINUTES != '0'
         run: |
-          end=$(( $(date +%s) + ${{ inputs.hold_minutes }} * 60 ))
-          echo "保持 ${{ inputs.hold_minutes }} 分钟，预计 $(date -d @$end '+%H:%M') 结束"
+          end=$(( $(date +%s) + HOLD_MINUTES * 60 ))
+          echo "保持 $HOLD_MINUTES 分钟，预计 $(date -d @$end '+%H:%M') 结束"
           while [ "$(date +%s)" -lt "$end" ]; do
             if ! pgrep -f 'cloudflared tunnel' >/dev/null; then
               echo "隧道进程已退出，异常"
