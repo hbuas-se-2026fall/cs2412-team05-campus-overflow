@@ -64,6 +64,15 @@ def _get(url: str, auth: tuple[str, str] | None = None, timeout: int = 15) -> di
         return json.loads(r.read().decode() or "{}")
 
 
+def _text(url: str, timeout: int = 15) -> str:
+    """读纯文本响应。Prometheus 的 /-/ready 是 `Prometheus Server is Ready.`，
+    不是 JSON —— 按 JSON 解析会得到 `Expecting value: line 1 column 1`，
+    把一个「服务其实是好的」环境误报成不可达（#131 第一次运行就是这么红的）。
+    """
+    with urllib.request.urlopen(url, timeout=timeout) as r:
+        return r.read().decode()
+
+
 def prom_query(base: str, expr: str) -> list[dict]:
     data = _get(f"{base}/api/v1/query?query={urllib.parse.quote(expr)}")
     if data.get("status") != "success":
@@ -124,10 +133,10 @@ def collect(prom: str, grafana: str, alertmanager: str,
             rule_file: str, gf_password: str) -> list[dict]:
     items: list[dict] = []
 
-    # 1. Prometheus 就绪
+    # 1. Prometheus 就绪（/-/ready 是纯文本，不能按 JSON 读）
     try:
-        ready = _get(f"{prom}/-/ready")
-        items.append(check("Prometheus 就绪", True, "/-/ready 可读"))
+        body = _text(f"{prom}/-/ready").strip()
+        items.append(check("Prometheus 就绪", "Ready" in body, f"/-/ready 返回「{body[:48]}」"))
     except Exception as e:  # noqa: BLE001
         raise Unreachable(f"Prometheus 不可达：{e}") from e
 
@@ -263,6 +272,10 @@ def self_test() -> int:
     # 3) 面板不足必须判失败
     items = [check("面板", 7 >= MIN_PANELS, "panels=7")]
     cases.append(("面板不足判红", items[0]["ok"] is False, items[0]["detail"]))
+
+    # 4) /-/ready 的纯文本必须被判为就绪（JSON 解析会抛异常，这正是 #131 首跑的错）
+    items = [check("Prometheus 就绪", "Ready" in "Prometheus Server is Ready.", "text")]
+    cases.append(("纯文本就绪判绿", items[0]["ok"] is True, items[0]["detail"]))
 
     bad = [c for c in cases if not c[1]]
     for name, ok, detail in cases:
