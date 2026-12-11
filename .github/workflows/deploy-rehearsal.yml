@@ -212,6 +212,25 @@ jobs:
         run: |
           set -o pipefail
           url="${{ steps.tunnel.outputs.url }}"
+          # 隧道刚建好时，边缘 DNS 往往还没生效：第一个请求会瞬失败返回 000（time_total=0）。
+          # 上一跑就是这样 —— `/` 拿 000，25 秒后的 `/api/v1/questions` 反而 200。
+          # 这不是服务坏了，是测早了。先等域名在边缘可达，再开始正式 probe。
+          echo "等待隧道就绪（000 = 边缘 DNS 未生效，不是服务故障）..."
+          ready=0
+          for i in $(seq 1 24); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$url/" 2>/dev/null) || true
+            if [ -n "$code" ] && [ "$code" != "000" ]; then
+              echo "  隧道就绪：第 $i 次探测返回 $code（约 $((i * 5))s）"
+              ready=1
+              break
+            fi
+            sleep 5
+          done
+          if [ "$ready" = "0" ]; then
+            echo "::error::隧道在 120s 内始终返回 000，域名可能未生效"
+            getent hosts "${url#https://}" || echo "  本地解析失败"
+            exit 1
+          fi
           fail=0
           {
             echo "## 公网可达性"
@@ -225,13 +244,18 @@ jobs:
           probe() {
             code=000; secs=0
             for attempt in 1 2 3 4 5; do
-              out=$(curl -s -o /dev/null -w '%{http_code} %{time_total}' "$url$1" 2>/dev/null || echo "000 0")
-              code=${out%% *}; secs=${out##* }
+              out=$(curl -s -o /dev/null -w '%{http_code} %{time_total}' --max-time 25 "$url$1" 2>/dev/null) || true
+              code=$(printf '%s' "$out" | awk '{print $1}'); code=${code:-000}
+              secs=$(printf '%s' "$out" | awk '{print $2}'); secs=${secs:-0}
               [ "$code" = "200" ] && break
-              sleep 5
+              sleep $((attempt * 5))
             done
             echo "| \`$1\` | $code | ${secs}s |" >> evidence/05-public.md
-            if [ "$code" != "200" ]; then echo "::error::$1 经公网返回 $code"; fail=1; fi
+            if [ "$code" = "000" ]; then
+              echo "::error::$1 经公网不可达（000，连不上）"; fail=1
+            elif [ "$code" != "200" ]; then
+              echo "::error::$1 经公网返回 $code（服务在，但不是 200）"; fail=1
+            fi
           }
           probe "/"
           probe "/api/v1/questions"
