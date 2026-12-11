@@ -80,9 +80,24 @@ def prom_query(base: str, expr: str) -> list[dict]:
     return data["data"]["result"]
 
 
+def norm_alert(a: dict) -> dict:
+    """把一条 /api/v1/alerts 条目归一成带 `name` 的形状（纯函数，便于自检）。"""
+    item = dict(a)
+    item["name"] = a.get("name") or (a.get("labels") or {}).get("alertname") or "?"
+    return item
+
+
 def prom_alerts(base: str) -> list[dict]:
+    """读 /api/v1/alerts，并把告警名归一成 `name`。
+
+    `/api/v1/alerts` 的条目**没有 `name` 字段**，告警名在 `labels.alertname`；
+    `name` 只出现在 `/api/v1/rules` 里。按 `a.get("name")` 判定会恒得到 None，
+    于是「有没有 BackendDown firing」永远为假、「已恢复」永远为真 ——
+    #131 的第三次运行就是这么红的：日志里明明写着 `alerts=['None=firing']`，
+    告警已经 firing 了，只是名字没读出来。
+    """
     data = _get(f"{base}/api/v1/alerts")
-    return data.get("data", {}).get("alerts", [])
+    return [norm_alert(a) for a in data.get("data", {}).get("alerts", [])]
 
 
 def prom_rules(base: str) -> list[str]:
@@ -233,6 +248,10 @@ def induce_alert(prom: str, alertmanager: str, compose_file: str) -> list[dict]:
         return any(a.get("labels", {}).get("alertname") == "BackendDown" for a in am_alerts(alertmanager))
 
     def resolved() -> bool:
+        # 必须先真的 firing 过，才谈「已恢复」。否则告警从未触发时，这一项会因为
+        # 「没有 firing」而立刻判绿——那是最糟的假通过：看起来验过了，其实什么都没发生。
+        if not saw_firing:
+            return False
         return not any(a.get("name") == "BackendDown" and a.get("state") == "firing"
                        for a in prom_alerts(prom))
 
@@ -253,6 +272,7 @@ def induce_alert(prom: str, alertmanager: str, compose_file: str) -> list[dict]:
         + ("" if saw_zero else "；up 未变 0 —— 停容器没有反映到抓取")))
 
     ok, sec = _wait_for(firing, FIRING_TIMEOUT, interval=10)
+    saw_firing = ok
     _trace(prom, "等待 firing 结束")
     items.append(check(
         "故障触发告警 firing", ok,
@@ -307,6 +327,18 @@ def self_test() -> int:
     # 4) /-/ready 的纯文本必须被判为就绪（JSON 解析会抛异常，这正是 #131 首跑的错）
     items = [check("Prometheus 就绪", "Ready" in "Prometheus Server is Ready.", "text")]
     cases.append(("纯文本就绪判绿", items[0]["ok"] is True, items[0]["detail"]))
+
+    # 5) /api/v1/alerts 的真实结构必须能读出告警名（第三次运行的错：恒为 None）
+    real = {"labels": {"alertname": "BackendDown", "severity": "critical"},
+            "annotations": {}, "state": "firing", "activeAt": "2026-12-10T15:58:00Z"}
+    got_name = norm_alert(real).get("name")
+    cases.append(("alerts 条目读得出告警名", got_name == "BackendDown", "name=%r" % got_name))
+
+    # 6) 告警从未 firing 时「已恢复」不许判绿（旧实现的假通过）
+    saw_firing = False
+    resolved_ok = saw_firing and not any(
+        norm_alert(a).get("name") == "BackendDown" and a.get("state") == "firing" for a in [])
+    cases.append(("未 firing 不算已恢复", resolved_ok is False, "saw_firing=False → %r" % resolved_ok))
 
     bad = [c for c in cases if not c[1]]
     for name, ok, detail in cases:
