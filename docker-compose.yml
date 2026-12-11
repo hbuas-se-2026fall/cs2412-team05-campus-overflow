@@ -1,0 +1,12 @@
+# 模板 D7 / 现场演示要求的「一条命令起栈」
+#
+# 《答辩资料模板》D7 与模板 F 都要求：在仓库根目录执行 `docker compose up` 即可启动。
+# 实际编排定义在 deploy/docker-compose.yml（包含 mysql / redis / backend / web 以及
+# observability profile 下的 prometheus / alertmanager / grafana），这里只做 include，
+# 避免两份 YAML 各改各的、最后对不上。
+#
+# 需要 Docker Compose v2.20+（`include` 字段）。若本地版本过旧，用等价写法：
+#   docker compose -f deploy/docker-compose.yml up -d --build
+#
+include:
+  - deploy/docker-compose.yml

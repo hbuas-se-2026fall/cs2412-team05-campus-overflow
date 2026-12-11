@@ -83,6 +83,13 @@ export function QuestionDetailPage() {
               <div className="actions">
                 {q.permissions.canAccept && !q.acceptedAnswerId &&
                   <button disabled={pending} onClick={() => act(() => api.accept(q.id, a.id))}>采纳此回答</button>}
+                {canManage && (
+                  <button disabled={pending} onClick={() => {
+                    if (window.confirm('确定下架这条回答？下架后普通用户将无法查看。')) {
+                      void act(() => api.removeAnswer(a.id));
+                    }
+                  }}>下架回答</button>
+                )}
                 {canManage && !a.endorsedBy && <button disabled={pending} onClick={() => act(() => api.endorse(a.id))}>教师认证</button>}
               </div>
               <CommentList comments={a.comments} targetType="ANSWER" targetId={a.id} onDone={load} canComment={!!me} />

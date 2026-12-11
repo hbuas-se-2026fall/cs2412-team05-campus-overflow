@@ -81,6 +81,27 @@ jobs:
         working-directory: frontend
         run: npm run build
 
+  docs:
+    name: 文档一致性校验
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      # docs/错误码.md 的「完整清单」由源码生成，改码后必须同步文档
+      - name: 校验错误码清单与代码一致
+        run: python3 scripts/error_codes.py --check
+
+      # compose 的 ${VAR} 必须在 deploy/.env.example 里声明，敏感项必须是占位符
+      - name: 校验 deploy 环境变量模板与 compose 一致
+        run: python3 scripts/check_deploy_env.py --list && python3 scripts/check_deploy_env.py
+
+      # 验收清单里「参会人逐人确认待补」这条挂了很久却没人能说清到底缺谁。此步把
+      # 「参会人是否覆盖全部成员」「声明确认时有没有附存在的证据」变成可失败的检查，
+      # 名单取自 docs/团队章程v1.0.md §2，不硬编码人名。
+      - name: 校验会议纪要参会人覆盖与确认证据
+        run: python3 scripts/check_meetings.py --self-test --matrix
+
   sonar:
     name: SonarQube static analysis
     runs-on: ubuntu-latest

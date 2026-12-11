@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 470" width="760" height="470" role="img" aria-label="累计完成故事点与理想进度对比">
+  <rect width="760" height="470" fill="#ffffff"/>
+  <text x="380" y="28" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="16" font-weight="600" fill="#111827">累计完成故事点 vs 理想进度（按 Sprint 边界汇总）</text>
+  <text x="380" y="48" text-anchor="middle" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#6b7280">仓库无逐日剩余点记录，本图不是日粒度燃尽曲线；横轴为 Sprint 结束节点</text>
+
+  <!-- 网格与 Y 轴刻度 -->
+  <g font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#6b7280">
+    <line x1="90" y1="340" x2="710" y2="340" stroke="#9ca3af" stroke-width="1"/>
+    <line x1="90" y1="270" x2="710" y2="270" stroke="#e5e7eb" stroke-width="1"/>
+    <line x1="90" y1="200" x2="710" y2="200" stroke="#e5e7eb" stroke-width="1"/>
+    <line x1="90" y1="130" x2="710" y2="130" stroke="#e5e7eb" stroke-width="1"/>
+    <line x1="90" y1="60"  x2="710" y2="60"  stroke="#e5e7eb" stroke-width="1"/>
+    <text x="80" y="344" text-anchor="end">0</text>
+    <text x="80" y="274" text-anchor="end">20</text>
+    <text x="80" y="204" text-anchor="end">40</text>
+    <text x="80" y="134" text-anchor="end">60</text>
+    <text x="80" y="64"  text-anchor="end">80</text>
+    <text x="34" y="200" text-anchor="middle" transform="rotate(-90 34 200)">累计故事点</text>
+  </g>
+
+  <!-- 理想线 -->
+  <polyline points="130,322.5 250,242 370,172 490,126.5 640,77.5"
+            fill="none" stroke="#9ca3af" stroke-width="2" stroke-dasharray="6 5"/>
+  <!-- 实际线 -->
+  <polyline points="130,322.5 250,242 370,172 490,126.5 640,105.5"
+            fill="none" stroke="#2563eb" stroke-width="2.6"/>
+
+  <!-- 实际点 -->
+  <g fill="#2563eb">
+    <circle cx="130" cy="322.5" r="4.5"/>
+    <circle cx="250" cy="242"   r="4.5"/>
+    <circle cx="370" cy="172"   r="4.5"/>
+    <circle cx="490" cy="126.5" r="4.5"/>
+    <circle cx="640" cy="105.5" r="4.5"/>
+  </g>
+  <!-- 理想点 -->
+  <g fill="#9ca3af">
+    <circle cx="130" cy="322.5" r="3"/>
+    <circle cx="250" cy="242"   r="3"/>
+    <circle cx="370" cy="172"   r="3"/>
+    <circle cx="490" cy="126.5" r="3"/>
+    <circle cx="640" cy="77.5"  r="3"/>
+  </g>
+
+  <!-- S4 缺口 -->
+  <line x1="640" y1="77.5" x2="640" y2="105.5" stroke="#dc2626" stroke-width="3"/>
+  <line x1="632" y1="77.5" x2="648" y2="77.5" stroke="#dc2626" stroke-width="2"/>
+  <line x1="632" y1="105.5" x2="648" y2="105.5" stroke="#dc2626" stroke-width="2"/>
+  <text x="652" y="88" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#dc2626">缺口 8 点</text>
+  <text x="652" y="104" font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11" fill="#dc2626">US-024 / US-025</text>
+
+  <!-- X 轴标签 -->
+  <g font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#374151" text-anchor="middle">
+    <text x="130" y="360">S0 结束</text>
+    <text x="130" y="376" font-size="10.5" fill="#6b7280">10-25</text>
+    <text x="250" y="360">S1 结束</text>
+    <text x="250" y="376" font-size="10.5" fill="#6b7280">10-27</text>
+    <text x="370" y="360">S2 结束</text>
+    <text x="370" y="376" font-size="10.5" fill="#6b7280">10-27</text>
+    <text x="490" y="360">S3 结束</text>
+    <text x="490" y="376" font-size="10.5" fill="#6b7280">10-27</text>
+    <text x="640" y="360">S4 结束</text>
+    <text x="640" y="376" font-size="10.5" fill="#6b7280">12-08</text>
+  </g>
+
+  <!-- 图例 -->
+  <g font-family="Microsoft YaHei, PingFang SC, sans-serif" font-size="11.5" fill="#374151">
+    <line x1="96" y1="402" x2="126" y2="402" stroke="#9ca3af" stroke-width="2" stroke-dasharray="6 5"/>
+    <text x="132" y="406">理想累计（按各 Sprint 计划点）</text>
+    <line x1="300" y1="402" x2="330" y2="402" stroke="#2563eb" stroke-width="2.6"/>
+    <text x="336" y="406">实际累计完成</text>
+    <line x1="452" y1="402" x2="482" y2="402" stroke="#dc2626" stroke-width="3"/>
+    <text x="488" y="406">未完成缺口</text>
+  </g>
+</svg>

@@ -9,6 +9,14 @@
 #
 # 与 #70 评审意见的对应：原先的编排验证记录来自个人仓库，复现命令在本仓库跑不通。
 # 把工作流搬进来之后，任何人点一次 Run workflow 就能重跑，证据不再依赖仓库外的东西。
+#
+# 证据回写只发生在 push / 手动触发，不在 PR 上：
+#   actions/checkout 在 PR 上取 refs/pull/N/merge，且默认 --depth=1 —— 浅克隆的边界正好
+#   落在合成提交上，本地看不到 head 分支的 tip 是它的祖先；服务端收到这条断头的历史后
+#   也无法确认 fast-forward，只能回 `! [rejected] ... (fetch first)`。历史上这条一直被
+#   continue-on-error 吞成绿色，只在 checks 里留一条 failure 注解：看着像报错、又没有
+#   阻断，`docs/verification/stack-smoke-latest.md` 因此从 2026-11-19 建文件起一次都
+#   没被更新过。PR 的证据走 artifact，合并后由 develop 的 push 回写。
 name: 编排冒烟（docker compose 全栈）
 
 on:
@@ -19,9 +27,13 @@ on:
     paths:
       - "deploy/**"
       - ".github/workflows/stack-smoke.yml"
-  # 合并前先在本分支跑一次验证（合并后可删除）
+  # 合并后在本分支跑一次验证并回写证据（合并后可删除）
+  # develop 也纳入：否则合并到 develop 的运行不会触发，证据文件永远停在最后一次手动触发。
   push:
-    branches: ["ci/stack-smoke"]
+    branches: ["ci/stack-smoke", "develop"]
+    paths:
+      - "deploy/**"
+      - ".github/workflows/stack-smoke.yml"
 
 permissions:
   contents: write
@@ -121,6 +133,23 @@ jobs:
             exit 1
           fi
 
+      - name: 端到端测试（Playwright，真实浏览器旅程）
+        run: |
+          set -o pipefail
+          cd e2e
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          # 编排栈里前端由 co-web(Nginx) 提供，同源访问 API
+          E2E_BASE_URL=http://localhost npx playwright test --reporter=list,junit,html
+
+      - name: 归档 E2E 报告
+        if: always()
+        run: |
+          mkdir -p evidence
+          cp -r e2e/test-results evidence/07-e2e-results 2>/dev/null || true
+          cp -r e2e/playwright-report evidence/07-e2e-report 2>/dev/null || true
+          { echo "E2E 报告已归档到 evidence/07-e2e-report 与 test-results"; } | tee evidence/07-e2e.txt
+
       - name: 生成流量（供监控采集）
         continue-on-error: true
         run: |
@@ -163,8 +192,21 @@ jobs:
           retention-days: 30
           if-no-files-found: warn
 
-      - name: 回写证据到分支（仅 PR / 本分支）
-        if: always()
+      - name: 说明证据位置（仅 PR）
+        if: always() && github.event_name == 'pull_request'
+        run: |
+          {
+            echo "### 编排冒烟证据"
+            echo
+            echo "- 容器状态、健康检查、服务日志：artifact \`stack-smoke-evidence\`（保留 30 天）"
+            echo "- 本 PR 不修改 \`docs/verification/stack-smoke-latest.md\`："
+            echo "  本次检出的是 \`refs/pull/N/merge\` 且只有 1 层历史（\`--depth=1\`），"
+            echo "  推回真实分支会被判为缺历史（\`fetch first\`）；bot 提交还会换掉 head sha 让 checks 重跑。"
+            echo "  合并到 develop 后由 push 触发的运行负责回写。"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 回写证据到分支（仅 push / 手动触发）
+        if: always() && github.event_name != 'pull_request' && github.ref_type == 'branch'
         continue-on-error: true
         run: |
           mkdir -p docs/verification
@@ -200,6 +242,25 @@ jobs:
             cat evidence/08-observability.txt 2>/dev/null || echo '（未执行或失败）'
             echo '```'
           } > docs/verification/stack-smoke-latest.md
+
+          # 回写目标就是当前分支（push / 手动触发时 GITHUB_REF 是真实分支）。
+          # 两件事必须先做，否则 push 必然 `fetch first`：
+          #  1) checkout 默认 --depth=1 是浅克隆，服务端会因缺历史而拒绝；
+          #  2) checkout 用显式 refspec 抓取，没有 remote-tracking 分支，得自己建。
+          # 提交的父必须是分支 tip（不是检出对象），这样才一定是 fast-forward。
+          BRANCH="$GITHUB_REF_NAME"
+          cp docs/verification/stack-smoke-latest.md /tmp/stack-smoke-latest.md
+          # 直接删掉工作区副本（内容已在 /tmp）。用 checkout -- 恢复的话，
+          # 该文件若在检出对象里本来不存在，就会以未跟踪状态留下、挡住下面的切分支。
+          rm -f docs/verification/stack-smoke-latest.md
+          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+            git fetch --unshallow origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+          else
+            git fetch origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+          fi
+          git checkout -B evidence-writeback "origin/$BRANCH"
+          cp /tmp/stack-smoke-latest.md docs/verification/stack-smoke-latest.md
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add docs/verification/stack-smoke-latest.md
@@ -208,7 +269,13 @@ jobs:
             exit 0
           fi
           git commit -m "docs(verification): 更新编排冒烟结果（run $GITHUB_RUN_ID） [skip ci]"
-          git push origin "HEAD:${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          # 推送失败降级为 warning：回写是附加产物，不该让冒烟本体变红，
+          # 但也不能像以前那样在日志里留一条没人看的 error 注解。
+          if git push origin "HEAD:$BRANCH"; then
+            echo "已回写 $BRANCH：$(git rev-parse --short HEAD)"
+          else
+            echo "::warning::证据回写失败，冒烟结果不受影响；证据仍见本次运行的 artifact"
+          fi
 
       - name: 清理
         if: always()

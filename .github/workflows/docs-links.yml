@@ -1,0 +1,30 @@
+name: 文档链接校验
+
+# 为什么单独开一个 workflow，而不是塞进 ci.yml 的「文档一致性校验」：
+# 这条检查只依赖 Python 标准库，几秒钟就能跑完，不需要 JDK / Node / Maven 缓存。
+# 放进 ci.yml 会跟着那个 job 的排队和依赖环境一起变慢，而且任何一次后端改动都会
+# 重新跑一遍纯文档检查。独立成文件后，它只在文档真的变了的时候才显得必要，
+# 结果也单独显示为一个 status check，评审时一眼能看出是链接问题还是代码问题。
+
+on:
+  push:
+    branches: [main, develop, "sprint/**"]
+  pull_request:
+    # 与 ci.yml 一致：所有 base 分支都跑，堆叠 PR 也要被这条挡住
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+jobs:
+  docs-links:
+    name: 文档链接与锚点
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      # --self-test 先证明校验器"该报的能报"（缺文件 / 路径大小写不符 / 坏锚点），
+      # 再扫全仓。没有自检时，"全部通过"无法区分"文档真的没问题"与"校验逻辑写废了"。
+      - name: 校验相对链接与锚点可达
+        run: python3 scripts/check_docs_links.py --self-test
