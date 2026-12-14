@@ -2,10 +2,10 @@
 
 > 来源：`docs/backlog/product-backlog-v1.md`（Lab 2 需求建模产出，逐条保留原始优先级与故事点）
 > 估算刻度：Story Point ∈ {1, 2, 3, 5}（Fibonacci 子集），定义见 backlog 原文第 5 行
-> 状态口径：Issues 关闭即完成；`US-024` / `US-025` 截至 2026-12-09 仍开放，记为未完成
+> 状态口径：Issues 关闭即完成；`US-024` / `US-025` 于 2026-12-11 按「一次性演练口径」验收关闭（#47 / #48），未计入完成点
 > 优先级：P0 > P1 > P2（MoSCoW 的简化实现，P0=Must）
 
-**合计 25 条用户故事、75 故事点；已完成 23 条 / 67 点（89.3%）。**
+**合计 25 条用户故事、75 故事点；计入完成点 23 条 / 67 点（89.3%）；US-024 / US-025（8 点）已按演练口径关闭、不计入。**
 
 ## 按 Sprint 归并
 
@@ -19,6 +19,7 @@
 
 > 说明：上表按每条用户故事在 backlog 中登记的“计划 Sprint”归并，与 GitHub Milestone `#6`~`#10` 的归属一致；
 > 未采用逐日燃尽数据（仓库无此记录），D3-C2 各 Sprint 记录中不补画不存在的日粒度曲线。
+> Sprint 4 的 `US-024` / `US-025` 已于 2026-12-11 关闭，但为与 D2 总结报告「完成点 67 / 75」口径一致，本表不计入完成条数（依据见文末注）。
 
 ## 完整待办列表
 
@@ -46,12 +47,13 @@
 | US-020 | 作为用户，我可以在问题详情页看到相关问题推荐，以便扩展阅读 | 见 `docs/requirements/gherkin/` 对应场景 | P1 | 3 | Sprint 3 | 完成 | 彭咸哲 / 帅博文 | #9 |
 | US-021 | 作为用户，我会收到站内通知（回答被采纳、@提及等），以便及时跟进 | 见 `docs/requirements/gherkin/` 对应场景 | P1 | 3 | Sprint 3 | 完成 | 彭咸哲 / 帅博文 | #9 |
 | US-022 | 作为用户，我可以查看通知中心并标记已读，以便管理消息 | 见 `docs/requirements/gherkin/` 对应场景 | P1 | 2 | Sprint 3 | 完成 | 彭咸哲 / 帅博文 | #9 |
-| US-023 | 作为团队，CI 按 Sprint 渐进开启单元测试/覆盖率/集成测试门禁，以便保持主分支绿色 | 见 `docs/requirements/gherkin/` 对应场景 | P1 | 3 | Sprint 4 | 完成 | 见角色承诺书 | #12 / #13 |
-| US-024 | 作为运维者，我可以查看 Grafana 监控指标并处理告警，以便系统可观测 | 见 `docs/requirements/gherkin/` 对应场景 | P1 | 3 | Sprint 4 | 未完成 | 见角色承诺书 | #14 |
-| US-025 | 作为管理员，我可以一键部署线上系统并依据运维手册运维，以便完成 v1.0 发布 | 见 `docs/requirements/gherkin/` 对应场景 | P1 | 5 | Sprint 4 | 未完成 | 见角色承诺书 | #15 |
+| US-023 | 作为团队，CI 按 Sprint 渐进开启单元测试/覆盖率/集成测试门禁，以便保持主分支绿色 | 见 `docs/requirements/gherkin/` 对应场景 | P1 | 3 | Sprint 4 | 完成 | 见角色承诺书 | #46 |
+| US-024 | 作为运维者，我可以查看 Grafana 监控指标并处理告警，以便系统可观测 | 见 `docs/requirements/gherkin/` 对应场景 | P1 | 3 | Sprint 4 | 完成（演练口径） | 见角色承诺书 | #47 |
+| US-025 | 作为管理员，我可以一键部署线上系统并依据运维手册运维，以便完成 v1.0 发布 | 见 `docs/requirements/gherkin/` 对应场景 | P1 | 5 | Sprint 4 | 完成（演练口径） | 见角色承诺书 | #48 |
 
 ## 说明
 
 - 每条用户故事的验收标准以 `docs/requirements/gherkin/us-*.feature` 为准（8 个 feature 文件，覆盖 US-004/007/008/009/010/019 等核心链路）；
 - 表格中“验收标准”一列不重复抄写场景，避免正文与 Gherkin 文件出现两份不一致的副本；
-- 状态以 GitHub Issue 的 open/closed 为准，可用 `gh issue list --state all` 复核。
+- 状态以 GitHub Issue 的 open/closed 为准，可用 `gh issue list --state all --limit 200` 复核；
+- `US-024` / `US-025` 的关闭依据：run 48680034969（9 条告警规则全加载、BackendDown 90s 进入 firing / 30s resolved）与 run 48680422530（部署演练十步全绿、公网三条路径均 200），属**一次性公网实例演练**；常驻部署与 SLA 不在本次交付范围，故记「完成（演练口径）」、不计入完成点。
