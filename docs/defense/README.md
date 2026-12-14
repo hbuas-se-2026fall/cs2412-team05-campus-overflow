@@ -37,9 +37,9 @@
 | `e2e/` | [`../../e2e/`](../../e2e/) | Playwright 端到端用例 |
 | 根 `docker-compose.yml` | [`../../docker-compose.yml`](../../docker-compose.yml) | include `deploy/` 下的编排定义 |
 
-## 待补事项（截至 2026-12-09）
+## 待补事项（截至 2026-12-14）
 
 - [ ] D1 / D2 / D4 的 PDF 导出（Markdown 与 PPTX 已有）
 - [ ] D6 演示脚本按模板 F（7 步剧本 + 检查清单 + 故障预案）重排
 - [x] D8 五份个人贡献声明（五人已完成并手写签字；仓库内为去签名版，带签名原件随平台提交）
-- [ ] 打 `v1.0-final` 标签（答辩前 7 天）
+- [x] 打 `v1.0-final` 标签（2026-12-11 已打，annotated tag 指向 `main` 合并提交 `e41fa7e`）
