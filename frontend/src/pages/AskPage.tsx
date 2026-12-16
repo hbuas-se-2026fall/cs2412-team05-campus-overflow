@@ -1,15 +1,30 @@
 import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { MarkdownEditor } from '../components/MarkdownEditor';
 import { api } from '../api';
 import { useAuth } from '../auth';
+import { useRemote } from '../components/useRemote';
+import { useCallback } from 'react';
+import type { QuestionDetail } from '../types';
 
-export function AskPage() {
+export function EditQuestionPage() {
+  const { id } = useParams();
+  const questionId = Number(id);
+  const load = useCallback(() => api.question(questionId), [questionId]);
+  const { data, loading, error } = useRemote(load);
+
+  if (loading) return <p>加载中…</p>;
+  if (error || !data) return <p role="alert">{error || '问题不存在。'}</p>;
+  if (!data.permissions.canEdit) return <p role="alert">你没有权限编辑此问题。</p>;
+  return <AskPage key={data.id} question={data} />;
+}
+
+export function AskPage({ question }: { question?: QuestionDetail }) {
   const { me } = useAuth();
   const navigate = useNavigate();
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
-  const [tags, setTags] = useState('');
+  const [title, setTitle] = useState(question?.title ?? '');
+  const [body, setBody] = useState(question?.body ?? '');
+  const [tags, setTags] = useState(question?.tags.join(' ') ?? '');
   const [courseId, setCourseId] = useState<string>('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -36,15 +51,16 @@ export function AskPage() {
     setSubmitting(true);
     setError('');
     try {
-      const { id } = await api.ask({
-        courseId: courseId ? Number(courseId) : undefined,
-        title: cleanTitle,
-        body: cleanBody,
-        tags: cleanTags,
-      });
-      navigate(`/questions/${id}`);
+      const content = { title: cleanTitle, body: cleanBody, tags: cleanTags };
+      if (question) {
+        await api.editQuestion(question.id, content);
+        navigate(`/questions/${question.id}`, { replace: true });
+      } else {
+        const { id } = await api.ask({ ...content, courseId: courseId ? Number(courseId) : undefined });
+        navigate(`/questions/${id}`);
+      }
     } catch (e) {
-      setError(e instanceof Error ? e.message : '发布失败，请稍后重试。');
+      setError(e instanceof Error ? e.message : '提交失败，请稍后重试。');
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -53,7 +69,7 @@ export function AskPage() {
 
   return (
     <form className="form-page" aria-busy={submitting} onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-      <h1>提出一个问题</h1>
+      <h1>{question ? '编辑问题' : '提出一个问题'}</h1>
       <label>标题（10–150 字，尽量具体）
         <input required minLength={10} maxLength={150} disabled={submitting} value={title} onChange={(e) => setTitle(e.target.value)} />
       </label>
@@ -62,14 +78,15 @@ export function AskPage() {
       <label>标签（1–5 个，用空格或逗号分隔）
         <input required disabled={submitting} value={tags} onChange={(e) => setTags(e.target.value)} placeholder="数据结构 红黑树" />
       </label>
-      <label>所属课程（可选）
+      {!question && <label>所属课程（可选）
         <select disabled={submitting} value={courseId} onChange={(e) => setCourseId(e.target.value)}>
           <option value="">不关联课程</option>
           {me?.courses.map((c) => <option key={c.id} value={c.id}>{c.code} {c.name}</option>)}
         </select>
-      </label>
+      </label>}
       {error && <p role="alert" className="error">{error}</p>}
-      <button type="submit" className="primary" disabled={submitting}>{submitting ? '正在发布…' : '发布问题'}</button>
+      <button type="submit" className="primary" disabled={submitting}>{submitting ? '正在提交…' : question ? '保存修改' : '发布问题'}</button>
+      {question && <Link to={`/questions/${question.id}`}>取消编辑</Link>}
     </form>
   );
 }

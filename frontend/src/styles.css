@@ -51,6 +51,15 @@ article h1 { font-size: 24px; margin-bottom: 4px; }
 .body code { background: #f6f8fa; padding: 1px 4px; border-radius: 3px; }
 .endorsed { color: var(--accent); margin: 0 6px; font-weight: 600; }
 .actions { display: flex; gap: 8px; margin-top: 8px; }
+.question-actions { align-items: center; margin-bottom: 12px; }
+.question-action {
+  display: inline-flex; align-items: center; padding: 7px 12px;
+  font: inherit; line-height: 1.4; white-space: nowrap; text-decoration: none;
+  color: var(--brand); background: #fff; border: 1px solid var(--line); border-radius: 6px;
+}
+.question-action:hover { border-color: currentColor; text-decoration: none; }
+.question-action-danger { color: var(--danger); }
+
 .comments { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 8px; }
 .comment { font-size: 13px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
 .comment-form { display: flex; gap: 6px; margin-top: 6px; }
