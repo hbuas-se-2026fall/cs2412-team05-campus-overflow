@@ -50,14 +50,18 @@ export function QuestionDetailPage() {
           {q.course && <> · 课程 {q.course.name}</>}
         </p>
 
-        {q.permissions.canEdit && <Link to={`/questions/${q.id}/edit`}>编辑问题</Link>}
-        {q.permissions.canDelete && (
-          <div className="actions">
-            <button disabled={pending} onClick={() => {
-              if (window.confirm('确定删除这个问题？删除后将无法从问题列表中查看。')) {
-                void act(() => api.deleteQuestion(q.id), () => navigate('/', { replace: true }));
-              }
-            }}>删除问题</button>
+        {(q.permissions.canEdit || q.permissions.canDelete) && (
+          <div className="actions question-actions">
+            {q.permissions.canEdit && (
+              <Link className="question-action" to={`/questions/${q.id}/edit`}>编辑问题</Link>
+            )}
+            {q.permissions.canDelete && (
+              <button className="question-action question-action-danger" disabled={pending} onClick={() => {
+                if (window.confirm('确定删除这个问题？删除后将无法从问题列表中查看。')) {
+                  void act(() => api.deleteQuestion(q.id), () => navigate('/', { replace: true }));
+                }
+              }}>删除问题</button>
+            )}
           </div>
         )}
 
