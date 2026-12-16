@@ -39,3 +39,14 @@ export interface ReputationProfile {
 }
 
 export interface Bounty { id: number; questionId: number; points: number; status: string; expiresAt: string }
+
+export interface Course {
+  id: number; code: string; name: string; term: string; teacherId: number; teacherName: string;
+  myRole: 'STUDENT' | 'TA' | 'TEACHER' | 'PENDING' | 'REJECTED' | null;
+}
+export interface CourseApplicant { userId: number; displayName: string }
+export interface AdminUser extends Author {
+  maskedUsername: string;
+  role: Role;
+}
+export interface LedgerEntry { id: number; reasonLabel: string; delta: number; createdAt: string }

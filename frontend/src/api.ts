@@ -1,5 +1,5 @@
 import type {
-  Bounty, LeaderboardEntry, Me, Notification, Page, QuestionDetail, QuestionSummary, ReputationProfile, SearchResult,
+  AdminUser, Course, CourseApplicant, LedgerEntry, Role, Bounty, LeaderboardEntry, Me, Notification, Page, QuestionDetail, QuestionSummary, ReputationProfile, SearchResult,
 } from './types';
 
 /** 后端以 RFC 9457 Problem Details 返回错误，这里统一转成带业务码的异常。 */
@@ -54,11 +54,24 @@ export const api = {
   logout: () => request<void>('POST', '/v1/auth/logout'),
   me: () => get<Me>('/v1/auth/me'),
 
+  courses: () => get<Course[]>('/v1/courses'),
+  joinCourse: (id: number) => request<void>('POST', `/v1/courses/${id}/join`),
+  courseApplications: (id: number) => get<CourseApplicant[]>(`/v1/courses/${id}/applications`),
+  reviewCourseApplication: (id: number, userId: number, approve: boolean) =>
+    request<void>('PUT', `/v1/courses/${id}/applications/${userId}`, { approve }),
+  adminUsers: (verified: boolean, page: number) => get<Page<AdminUser>>(`/v1/admin/users?verified=${verified}&page=${page}`),
+  verifyUser: (id: number) => request<void>('POST', `/v1/admin/users/${id}/verify`),
+  changeUserRole: (id: number, role: Role) => request<void>('PUT', `/v1/admin/users/${id}/role`, { role }),
+  createStaff: (body: { username: string; displayName: string; email: string; password: string; role: Role; college: string }) =>
+    request<{ id: number }>('POST', '/v1/admin/users', body),
+
   questions: (page = 1, courseId?: number) =>
     get<Page<QuestionSummary>>(`/v1/questions?page=${page}${courseId ? `&courseId=${courseId}` : ''}`),
   question: (id: number) => get<QuestionDetail>(`/v1/questions/${id}`),
   ask: (body: { courseId?: number; title: string; body: string; tags: string[] }) =>
     request<{ id: number }>('POST', '/v1/questions', body),
+  editQuestion: (id: number, body: { title: string; body: string; tags: string[] }) =>
+    request<void>('PUT', `/v1/questions/${id}`, body),
   deleteQuestion: (id: number) => request<void>('DELETE', `/v1/questions/${id}`),
   answer: (questionId: number, body: string) =>
     request<{ id: number }>('POST', `/v1/questions/${questionId}/answers`, { body }),
@@ -84,6 +97,8 @@ export const api = {
 
   leaderboard: (period: string) => get<LeaderboardEntry[]>(`/v1/leaderboard?period=${period}`),
   reputation: (userId: number) => get<ReputationProfile>(`/v1/users/${userId}/reputation`),
+  reputationLedger: (userId: number, page: number) =>
+    get<Page<LedgerEntry>>(`/v1/users/${userId}/reputation/ledger?page=${page}`),
   bounty: (questionId: number, points: number, days: number) =>
     request<{ id: number }>('POST', `/v1/questions/${questionId}/bounty`, { points, days }),
 

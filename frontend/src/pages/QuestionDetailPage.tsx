@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { MarkdownEditor } from '../components/MarkdownEditor';
@@ -8,6 +8,7 @@ import type { QuestionDetail } from '../types';
 
 export function QuestionDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const questionId = Number(id);
   const { me } = useAuth();
   const [q, setQ] = useState<QuestionDetail | null>(null);
@@ -29,10 +30,10 @@ export function QuestionDetailPage() {
     return () => { current = false; };
   }, [load, questionId]);
 
-  const act = async (fn: () => Promise<unknown>) => {
+  const act = async (fn: () => Promise<unknown>, onSuccess = load) => {
     if (pending) return;
     setPending(true); setError('');
-    try { await fn(); load(); } catch (e) { setError(e instanceof Error ? e.message : '操作失败'); }
+    try { await fn(); onSuccess(); } catch (e) { setError(e instanceof Error ? e.message : '操作失败'); }
     finally { setPending(false); }
   };
 
@@ -48,6 +49,21 @@ export function QuestionDetailPage() {
           {q.author.displayName} · {new Date(q.createdAt).toLocaleString('zh-CN')} · {q.viewCount} 次浏览
           {q.course && <> · 课程 {q.course.name}</>}
         </p>
+
+        {(q.permissions.canEdit || q.permissions.canDelete) && (
+          <div className="actions question-actions">
+            {q.permissions.canEdit && (
+              <Link className="question-action" to={`/questions/${q.id}/edit`}>编辑问题</Link>
+            )}
+            {q.permissions.canDelete && (
+              <button className="question-action question-action-danger" disabled={pending} onClick={() => {
+                if (window.confirm('确定删除这个问题？删除后将无法从问题列表中查看。')) {
+                  void act(() => api.deleteQuestion(q.id), () => navigate('/', { replace: true }));
+                }
+              }}>删除问题</button>
+            )}
+          </div>
+        )}
 
         <div className="post">
           <div className="votebox">
