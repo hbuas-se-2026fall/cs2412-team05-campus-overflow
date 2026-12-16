@@ -50,6 +50,7 @@ export function QuestionDetailPage() {
           {q.course && <> · 课程 {q.course.name}</>}
         </p>
 
+        {q.permissions.canEdit && <Link to={`/questions/${q.id}/edit`}>编辑问题</Link>}
         {q.permissions.canDelete && (
           <div className="actions">
             <button disabled={pending} onClick={() => {

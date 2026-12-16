@@ -4,10 +4,13 @@ import { AuthProvider, useAuth } from './auth';
 import { api } from './api';
 import { QuestionListPage } from './pages/QuestionListPage';
 import { QuestionDetailPage } from './pages/QuestionDetailPage';
-import { AskPage } from './pages/AskPage';
+import { AskPage, EditQuestionPage } from './pages/AskPage';
 import { LoginPage } from './pages/LoginPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { NotificationsPage } from './pages/NotificationsPage';
+import { CoursesPage } from './pages/CoursesPage';
+import { ReputationPage } from './pages/ReputationPage';
+import { AdminUsersPage } from './pages/AdminUsersPage';
 
 function Header() {
   const { me, logout } = useAuth();
@@ -32,6 +35,9 @@ function Header() {
       <nav>
         <Link to="/">问题</Link>
         <Link to="/leaderboard">排行榜</Link>
+        {me && <Link to="/courses">课程</Link>}
+        {me && <Link to="/reputation">我的声誉</Link>}
+        {me?.role === 'ADMIN' && <Link to="/admin/users">用户管理</Link>}
         {me && <Link to="/notifications">通知{unread > 0 && <span className="badge">{unread}</span>}</Link>}
       </nav>
       <div className="spacer" />
@@ -64,6 +70,10 @@ export function App() {
           <Routes>
             <Route path="/" element={<QuestionListPage />} />
             <Route path="/questions/:id" element={<QuestionDetailPage />} />
+            <Route path="/questions/:id/edit" element={<RequireAuth><EditQuestionPage /></RequireAuth>} />
+            <Route path="/courses" element={<RequireAuth><CoursesPage /></RequireAuth>} />
+            <Route path="/reputation" element={<RequireAuth><ReputationPage /></RequireAuth>} />
+            <Route path="/admin/users" element={<RequireAuth><AdminUsersPage /></RequireAuth>} />
             <Route path="/ask" element={<RequireAuth><AskPage /></RequireAuth>} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/leaderboard" element={<LeaderboardPage />} />
