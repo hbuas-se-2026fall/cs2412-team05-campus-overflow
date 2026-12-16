@@ -124,16 +124,17 @@ public class CourseService {
     @Transactional(readOnly = true)
     public List<CourseView> listAll(Actor actorOrNull) {
         List<Course> all = courses.findAll();
-        Map<Long, CourseRole> mine = actorOrNull == null ? Map.of()
-                : courses.findMembershipsOfUser(actorOrNull.userId()).stream()
-                        .collect(Collectors.toMap(CourseMember::courseId, CourseMember::role));
+        // 取全部状态的成员关系，才能让「申请待审核 / 已拒绝」在课程列表上可见（PR #139 评审跟进）。
+        Map<Long, CourseMember> mine = actorOrNull == null ? Map.of()
+                : courses.findAllMembershipsOfUser(actorOrNull.userId()).stream()
+                        .collect(Collectors.toMap(CourseMember::courseId, Function.identity()));
         return toViews(all, mine);
     }
 
     @Transactional(readOnly = true)
     public List<CourseView> myCourses(long userId) {
-        Map<Long, CourseRole> mine = courses.findMembershipsOfUser(userId).stream()
-                .collect(Collectors.toMap(CourseMember::courseId, CourseMember::role));
+        Map<Long, CourseMember> mine = courses.findMembershipsOfUser(userId).stream()
+                .collect(Collectors.toMap(CourseMember::courseId, Function.identity()));
         List<Course> list = courses.findAll().stream().filter(c -> mine.containsKey(c.id())).toList();
         return toViews(list, mine);
     }
@@ -151,13 +152,18 @@ public class CourseService {
                 .toList();
     }
 
-    private List<CourseView> toViews(List<Course> list, Map<Long, CourseRole> mine) {
+    private List<CourseView> toViews(List<Course> list, Map<Long, CourseMember> mine) {
         Map<Long, String> teacherNames = users.findAllById(list.stream().map(Course::teacherId).distinct().toList())
                 .stream().collect(Collectors.toMap(User::id, User::displayName));
         return list.stream()
-                .map(c -> new CourseView(c.id(), c.code(), c.name(), c.term(), c.teacherId(),
-                        teacherNames.getOrDefault(c.teacherId(), "—"),
-                        mine.containsKey(c.id()) ? mine.get(c.id()).name() : null))
+                .map(c -> {
+                    CourseMember membership = mine.get(c.id());
+                    boolean approved = membership != null && membership.isApproved();
+                    return new CourseView(c.id(), c.code(), c.name(), c.term(), c.teacherId(),
+                            teacherNames.getOrDefault(c.teacherId(), "—"),
+                            approved ? membership.role().name() : null,
+                            membership == null ? null : membership.status().name());
+                })
                 .toList();
     }
 

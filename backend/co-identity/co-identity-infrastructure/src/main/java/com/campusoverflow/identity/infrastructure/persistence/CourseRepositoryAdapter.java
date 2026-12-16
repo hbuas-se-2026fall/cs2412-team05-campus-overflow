@@ -72,13 +72,19 @@ public class CourseRepositoryAdapter implements CourseRepository {
 
     @Override
     public List<CourseMember> findPendingMembers(long courseId) {
-        return members.findByCourseIdAndStatus(courseId, CourseMemberStatus.PENDING.name()).stream()
+        return members.findByCourseIdAndStatusOrderByJoinedAtAsc(courseId, CourseMemberStatus.PENDING.name()).stream()
                 .map(CourseRepositoryAdapter::toDomain).toList();
     }
 
     @Override
     public List<CourseMember> findMembershipsOfUser(long userId) {
         return members.findByUserIdAndStatus(userId, CourseMemberStatus.APPROVED.name()).stream()
+                .map(CourseRepositoryAdapter::toDomain).toList();
+    }
+
+    @Override
+    public List<CourseMember> findAllMembershipsOfUser(long userId) {
+        return members.findByUserIdOrderByJoinedAtAsc(userId).stream()
                 .map(CourseRepositoryAdapter::toDomain).toList();
     }
 
