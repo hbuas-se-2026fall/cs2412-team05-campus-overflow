@@ -42,7 +42,8 @@ export interface Bounty { id: number; questionId: number; points: number; status
 
 export interface Course {
   id: number; code: string; name: string; term: string; teacherId: number; teacherName: string;
-  myRole: 'STUDENT' | 'TA' | 'TEACHER' | 'PENDING' | 'REJECTED' | null;
+  myRole: 'STUDENT' | 'TA' | 'TEACHER' | null;
+  myStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | null;
 }
 export interface CourseApplicant { userId: number; displayName: string }
 export interface AdminUser extends Author {

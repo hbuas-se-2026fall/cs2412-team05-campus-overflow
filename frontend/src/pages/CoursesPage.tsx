@@ -39,11 +39,12 @@ function Applications({ courseId }: { courseId: number }) {
 function CourseCard({ course }: { course: Course }) {
   const { me } = useAuth();
   const [pending, setPending] = useState(false);
-  const [applied, setApplied] = useState(false);
+  const [applied, setApplied] = useState(course.myStatus === 'PENDING');
   const [error, setError] = useState('');
   const [showApplications, setShowApplications] = useState(false);
   const isMember = me?.courses.some(({ id }) => id === course.id);
-  const canReview = me?.role === 'ADMIN' || me?.id === course.teacherId || course.myRole === 'TA';
+  const canReview = me?.role === 'ADMIN' || me?.id === course.teacherId
+    || course.myRole === 'TA' || course.myRole === 'TEACHER';
 
   async function apply() {
     setPending(true);
